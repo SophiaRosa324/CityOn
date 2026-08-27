@@ -1,0 +1,603 @@
+import { useEffect, useState, useCallback } from 'react';
+import api from '../services/api';
+import StatusBadge from '../components/StatusBadge';
+import StatCard from '../components/StatCard';
+import { useAuth } from '../contexts/AuthContext';
+
+const STATUS_LIST = [
+  { id: 1, nome: 'Pendente' },
+  { id: 2, nome: 'Urgente' },
+  { id: 3, nome: 'Em Analise' },
+  { id: 4, nome: 'Resolvido' },
+];
+
+const ABAS = ['ocorrencias', 'usuarios', 'auditoria'];
+
+export default function Admin() {
+  const { user: usuarioAtual, isSuperAdmin } = useAuth();
+  const [aba, setAba] = useState('ocorrencias');
+  const [stats, setStats] = useState(null);
+  const [chamadosExclusao, setChamadosExclusao] = useState([]);
+  const [loadingChamados, setLoadingChamados] = useState(false);
+
+  // ── Ocorrências ──
+  const [ocorrencias,   setOcorrencias]   = useState([]);
+  const [totalOc,       setTotalOc]       = useState(0);
+  const [pageOc,        setPageOc]        = useState(1);
+  const [q,             setQ]             = useState('');
+  const [statusFiltro,  setStatusFiltro]  = useState('');
+  const [incDeletadas,  setIncDeletadas]  = useState(false);
+  const [loadingOc,     setLoadingOc]     = useState(true);
+
+  // Modal de status
+  const [modalStatus,   setModalStatus]   = useState(null);
+  const [novoStatus,    setNovoStatus]    = useState('');
+  const [observacao,    setObservacao]    = useState('');
+  const [savingStatus,  setSavingStatus]  = useState(false);
+
+  // Modal de edição
+  const [modalEdit,     setModalEdit]     = useState(null);
+  const [formEdit,      setFormEdit]      = useState({});
+  const [savingEdit,    setSavingEdit]    = useState(false);
+  const [categorias,    setCategorias]    = useState([]);
+  const [bairros,       setBairros]       = useState([]);
+
+  // ── Usuários ──
+  const [usuarios,      setUsuarios]      = useState([]);
+  const [totalUs,       setTotalUs]       = useState(0);
+  const [pageUs,        setPageUs]        = useState(1);
+  const [qUs,           setQUs]           = useState('');
+  const [loadingUs,     setLoadingUs]     = useState(false);
+
+  // ── Auditoria ──
+  const [auditoria,     setAuditoria]     = useState([]);
+  const [totalAu,       setTotalAu]       = useState(0);
+  const [pageAu,        setPageAu]        = useState(1);
+  const [filtroSucesso, setFiltroSucesso] = useState('');
+  const [loadingAu,     setLoadingAu]     = useState(false);
+
+  // Carrega stats e listas auxiliares
+  useEffect(() => {
+    api.get('/admin/stats').then(r => setStats(r.data));
+    api.get('/admin/categorias').then(r => setCategorias(r.data));
+    api.get('/admin/bairros').then(r => setBairros(r.data));
+  }, []);
+
+  // Carrega ocorrências
+  useEffect(() => {
+    setLoadingOc(true);
+    const params = new URLSearchParams({ page: pageOc, limit: 15 });
+    if (q)            params.set('q', q);
+    if (statusFiltro) params.set('status_id', statusFiltro);
+    if (incDeletadas) params.set('incluir_deletadas', 'true');
+    api.get(`/admin/ocorrencias?${params}`)
+      .then(r => { setOcorrencias(r.data.dados ?? []); setTotalOc(r.data.total ?? 0); })
+      .finally(() => setLoadingOc(false));
+  }, [pageOc, q, statusFiltro, incDeletadas]);
+
+  // Carrega usuários
+  useEffect(() => {
+    if (aba !== 'usuarios') return;
+    setLoadingUs(true);
+    const params = new URLSearchParams({ page: pageUs, limit: 15 });
+    if (qUs) params.set('q', qUs);
+    api.get(`/admin/usuarios?${params}`)
+      .then(r => { setUsuarios(r.data.dados ?? []); setTotalUs(r.data.total ?? 0); })
+      .finally(() => setLoadingUs(false));
+  }, [aba, pageUs, qUs]);
+
+  // Carrega auditoria
+  useEffect(() => {
+    if (aba !== 'auditoria') return;
+    setLoadingAu(true);
+    const params = new URLSearchParams({ page: pageAu, limit: 30 });
+    if (filtroSucesso !== '') params.set('sucesso', filtroSucesso);
+    api.get(`/admin/auditoria-login?${params}`)
+      .then(r => { setAuditoria(r.data.dados ?? []); setTotalAu(r.data.total ?? 0); })
+      .finally(() => setLoadingAu(false));
+  }, [aba, pageAu, filtroSucesso]);
+
+  useEffect(() => {
+    if (aba !== 'chamados' || !isSuperAdmin) return;
+    setLoadingChamados(true);
+    api.get('/admin/chamados-exclusao')
+      .then(r => setChamadosExclusao(r.data ?? []))
+      .catch(() => setChamadosExclusao([]))
+      .finally(() => setLoadingChamados(false));
+  }, [aba, isSuperAdmin]);
+
+  // ── Ações de ocorrências ──
+  const abrirModalStatus = (o) => {
+    setModalStatus(o);
+    setNovoStatus(String(o.status_id));
+    setObservacao('');
+  };
+
+  const salvarStatus = async () => {
+    if (!modalStatus) return;
+    setSavingStatus(true);
+    try {
+      await api.patch(`/admin/ocorrencias/${modalStatus.id}/status`, {
+        status_id: Number(novoStatus), observacao,
+      });
+      setModalStatus(null);
+      setOcorrencias(prev => prev.map(o =>
+        o.id === modalStatus.id
+          ? { ...o, status_id: Number(novoStatus), status: STATUS_LIST.find(s => s.id === Number(novoStatus)) }
+          : o
+      ));
+      api.get('/admin/stats').then(r => setStats(r.data));
+    } catch (e) {
+      alert(e.response?.data?.erro ?? 'Erro ao atualizar.');
+    } finally { setSavingStatus(false); }
+  };
+
+  const abrirModalEdit = (o) => {
+    if (!isSuperAdmin) {
+      alert('A edição da ocorrência é restrita ao administrador do sistema. Abra um chamado para solicitar a ação.');
+      return;
+    }
+    setModalEdit(o);
+    setFormEdit({
+      titulo:       o.titulo || '',
+      descricao:    o.descricao || '',
+      endereco:     o.endereco || '',
+      categoria_id: String(o.categoria_id || ''),
+      bairro_id:    String(o.bairro_id || ''),
+    });
+  };
+
+  const salvarEdicao = async () => {
+    if (!modalEdit) return;
+    if (!isSuperAdmin) {
+      alert('Só o administrador do sistema pode editar a ocorrência.');
+      return;
+    }
+    setSavingEdit(true);
+    try {
+      const { data } = await api.patch(`/admin/ocorrencias/${modalEdit.id}`, formEdit);
+      setModalEdit(null);
+      setOcorrencias(prev => prev.map(o => o.id === data.id ? data : o));
+    } catch (e) {
+      alert(e.response?.data?.erro ?? 'Erro ao editar.');
+    } finally { setSavingEdit(false); }
+  };
+
+  const solicitarExclusao = async (o) => {
+    const motivo = window.prompt('Descreva o motivo da solicitação de exclusão desta ocorrência:');
+    if (!motivo || !motivo.trim()) return;
+
+    try {
+      await api.post(`/admin/ocorrencias/${o.id}/chamado-exclusao`, { motivo: motivo.trim() });
+      alert('Chamado aberto para o administrador do sistema analisar a exclusão.');
+    } catch (e) {
+      alert(e.response?.data?.erro ?? 'Erro ao abrir o chamado.');
+    }
+  };
+
+  const deletarOcorrencia = async (id) => {
+    if (!isSuperAdmin) {
+      alert('A exclusão da ocorrência precisa ser solicitada ao administrador do sistema.');
+      return;
+    }
+    if (!confirm('Confirma a exclusão desta ocorrência?')) return;
+    await api.delete(`/admin/ocorrencias/${id}`);
+    setOcorrencias(prev => prev.filter(o => o.id !== id));
+    setTotalOc(t => t - 1);
+    api.get('/admin/stats').then(r => setStats(r.data));
+  };
+
+  const alterarPapel = async (id, papelAtual) => {
+    let novo = 'admin';
+    if (papelAtual === 'cidadao') novo = 'admin';
+    else if (papelAtual === 'admin') novo = confirm('Promover este usuário para "Administrador do Sistema"?') ? 'super_admin' : 'cidadao';
+    else if (papelAtual === 'super_admin') novo = confirm('Rebaixar este usuário para "Admin de status"?') ? 'admin' : 'cidadao';
+
+    if (!confirm(`Alterar papel para "${novo}"?`)) return;
+    await api.patch(`/admin/usuarios/${id}/papel`, { papel: novo });
+    setUsuarios(prev => prev.map(u => u.id === id ? { ...u, papel: novo } : u));
+  };
+
+  const avaliarChamado = async (id, status) => {
+    if (!confirm(status === 'aprovado' ? 'Aprovar esta exclusão?' : 'Rejeitar este chamado?')) return;
+
+    try {
+      await api.patch(`/admin/chamados-exclusao/${id}/status`, { status });
+      setChamadosExclusao(prev => prev.map(ch => ch.id === id ? { ...ch, status } : ch));
+      if (status === 'aprovado') {
+        setOcorrencias(prev => prev.filter(o => o.id !== (chamadosExclusao.find(c => c.id === id)?.ocorrencia?.id ?? null)));
+      }
+      api.get('/admin/stats').then(r => setStats(r.data));
+    } catch (e) {
+      alert(e.response?.data?.erro ?? 'Erro ao avaliar chamado.');
+    }
+  };
+
+  const Paginacao = ({ page, total, limit = 15, onChange }) => (
+    <div className="px-4 py-3 border-t border-gray-100 flex items-center justify-between text-sm text-gray-600">
+      <span>{total} registros</span>
+      <div className="flex gap-2">
+        <button disabled={page === 1} onClick={() => onChange(page - 1)}
+          className="px-3 py-1 rounded border border-gray-200 disabled:opacity-40 hover:bg-gray-50">← Anterior</button>
+        <span className="px-3 py-1">Página {page}</span>
+        <button disabled={page * limit >= total} onClick={() => onChange(page + 1)}
+          className="px-3 py-1 rounded border border-gray-200 disabled:opacity-40 hover:bg-gray-50">Próxima →</button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+      <h1 className="text-2xl font-bold text-gray-900 mb-1">Painel Administrativo</h1>
+      <p className="text-sm text-gray-500 mb-8">Gerencie ocorrências, usuários e auditoria.</p>
+
+      {/* Stats */}
+      {stats && (
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 mb-8">
+          <StatCard label="Total"      value={stats.total}      icon="📋" color="blue" />
+          <StatCard label="Pendentes"  value={stats.pendentes}  icon="⏳" color="yellow" />
+          <StatCard label="Urgentes"   value={stats.urgentes}   icon="🚨" color="red" />
+          <StatCard label="Em Análise" value={stats.analise}    icon="🔍" color="blue" />
+          <StatCard label="Resolvidos" value={stats.resolvidos} icon="✅" color="green" />
+          <StatCard label="Cidadãos"   value={stats.usuarios}   icon="👥" color="gray" />
+          <StatCard label="Deletadas"  value={stats.deletadas}  icon="🗑️" color="gray" />
+        </div>
+      )}
+
+      {/* Abas */}
+      <div className="flex gap-1 border-b border-gray-200 mb-6 flex-wrap">
+        {[
+          { key: 'ocorrencias', label: '📋 Ocorrências' },
+          ...(isSuperAdmin ? [{ key: 'chamados', label: '📩 Chamados de Exclusão' }] : []),
+          { key: 'usuarios',    label: '👥 Usuários' },
+          { key: 'auditoria',   label: '🔐 Auditoria de Login' },
+        ].map(t => (
+          <button key={t.key} onClick={() => setAba(t.key)}
+            className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
+              aba === t.key ? 'border-brand text-brand' : 'border-transparent text-gray-500 hover:text-gray-800'
+            }`}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* ── ABA OCORRÊNCIAS ── */}
+      {aba === 'ocorrencias' && (
+        <>
+          <div className="card mb-4">
+            <div className="flex flex-col sm:flex-row gap-3">
+              <input className="input flex-1" placeholder="🔍 Buscar por título ou endereço…"
+                value={q} onChange={e => { setQ(e.target.value); setPageOc(1); }} />
+              <select className="input w-full sm:w-48"
+                value={statusFiltro} onChange={e => { setStatusFiltro(e.target.value); setPageOc(1); }}>
+                <option value="">Todos os status</option>
+                {STATUS_LIST.map(s => <option key={s.id} value={s.id}>{s.nome}</option>)}
+              </select>
+              <label className="flex items-center gap-2 text-sm text-gray-600 whitespace-nowrap cursor-pointer">
+                <input type="checkbox" checked={incDeletadas}
+                  onChange={e => { setIncDeletadas(e.target.checked); setPageOc(1); }}
+                  className="rounded" />
+                Incluir deletadas
+              </label>
+            </div>
+          </div>
+
+          <div className="card overflow-hidden p-0">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-gray-50 border-b border-gray-200">
+                  <tr>
+                    {['#', 'Título', 'Categoria', 'Usuário', 'Data', 'Status', 'Ações'].map(h => (
+                      <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-600 uppercase whitespace-nowrap">{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {loadingOc ? (
+                    <tr><td colSpan={7} className="text-center py-12 text-gray-400">Carregando…</td></tr>
+                  ) : ocorrencias.length === 0 ? (
+                    <tr><td colSpan={7} className="text-center py-12 text-gray-400">Nenhuma ocorrência encontrada.</td></tr>
+                  ) : ocorrencias.map(o => (
+                    <tr key={o.id} className={`hover:bg-gray-50 transition-colors ${o.deletado_em ? 'opacity-50' : ''}`}>
+                      <td className="px-4 py-3 text-gray-400 font-mono text-xs">#{o.id}</td>
+                      <td className="px-4 py-3">
+                        <p className="font-medium text-gray-900 max-w-xs truncate">{o.titulo}</p>
+                        {o.deletado_em && <span className="text-xs text-red-500">deletada</span>}
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap text-gray-600">
+                        {o.categoria?.icone} {o.categoria?.nome}
+                      </td>
+                      <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{o.usuario?.nome ?? '—'}</td>
+                      <td className="px-4 py-3 text-gray-500 whitespace-nowrap">
+                        {new Date(o.criado_em).toLocaleDateString('pt-BR')}
+                      </td>
+                      <td className="px-4 py-3"><StatusBadge nome={o.status?.nome} /></td>
+                      <td className="px-4 py-3">
+                        <div className="flex gap-1">
+                          {!o.deletado_em && (
+                            <>
+                              <button onClick={() => abrirModalStatus(o)}
+                                className="text-xs bg-blue-50 text-brand px-2 py-1 rounded hover:bg-brand hover:text-white transition-colors font-medium">
+                                Status
+                              </button>
+                              {isSuperAdmin ? (
+                                <>
+                                  <button onClick={() => abrirModalEdit(o)}
+                                    className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded hover:bg-gray-200 transition-colors font-medium">
+                                    Editar
+                                  </button>
+                                  <button onClick={() => deletarOcorrencia(o.id)}
+                                    className="text-xs bg-red-50 text-red-600 px-2 py-1 rounded hover:bg-red-100 transition-colors font-medium">
+                                    Del
+                                  </button>
+                                </>
+                              ) : (
+                                <button onClick={() => solicitarExclusao(o)}
+                                  className="text-xs bg-amber-100 text-amber-700 px-2 py-1 rounded hover:bg-amber-200 transition-colors font-medium">
+                                  Chamado
+                                </button>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Paginacao page={pageOc} total={totalOc} onChange={setPageOc} />
+          </div>
+        </>
+      )}
+
+      {/* ── ABA CHAMADOS DE EXCLUSÃO ── */}
+      {isSuperAdmin && aba === 'chamados' && (
+        <div className="card overflow-hidden p-0">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-gray-50 border-b border-gray-200">
+                <tr>
+                  {['#', 'Ocorrência', 'Solicitante', 'Motivo', 'Status', 'Data', 'Ações'].map(h => (
+                    <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-600 uppercase whitespace-nowrap">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {loadingChamados ? (
+                  <tr><td colSpan={7} className="text-center py-12 text-gray-400">Carregando…</td></tr>
+                ) : chamadosExclusao.length === 0 ? (
+                  <tr><td colSpan={7} className="text-center py-12 text-gray-400">Nenhum chamado pendente.</td></tr>
+                ) : chamadosExclusao.map(ch => (
+                  <tr key={ch.id} className="hover:bg-gray-50 transition-colors">
+                    <td className="px-4 py-3 text-gray-400 font-mono text-xs">#{ch.id}</td>
+                    <td className="px-4 py-3">
+                      <div className="font-medium text-gray-900">{ch.ocorrencia?.titulo ?? `Ocorrência #${ch.ocorrencia_id}`}</div>
+                      <div className="text-xs text-gray-500">#{ch.ocorrencia_id}</div>
+                    </td>
+                    <td className="px-4 py-3 text-gray-700">{ch.usuario?.nome ?? '—'}</td>
+                    <td className="px-4 py-3 text-gray-600 max-w-md">{ch.motivo}</td>
+                    <td className="px-4 py-3">
+                      <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
+                        ch.status === 'aprovado' ? 'bg-green-100 text-green-700' : ch.status === 'rejeitado' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'
+                      }`}>
+                        {ch.status === 'aprovado' ? 'Aprovado' : ch.status === 'rejeitado' ? 'Rejeitado' : 'Pendente'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-gray-500 whitespace-nowrap">{new Date(ch.criado_em).toLocaleString('pt-BR')}</td>
+                    <td className="px-4 py-3">
+                      {ch.status === 'aberto' ? (
+                        <div className="flex gap-2">
+                          <button onClick={() => avaliarChamado(ch.id, 'aprovado')} className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded hover:bg-green-200 font-medium">Aprovar</button>
+                          <button onClick={() => avaliarChamado(ch.id, 'rejeitado')} className="text-xs bg-red-100 text-red-700 px-2 py-1 rounded hover:bg-red-200 font-medium">Rejeitar</button>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-gray-400">Encerrado</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* ── ABA USUÁRIOS ── */}
+      {aba === 'usuarios' && (
+        <>
+          <div className="card mb-4">
+            <input className="input" placeholder="🔍 Buscar por nome ou e-mail…"
+              value={qUs} onChange={e => { setQUs(e.target.value); setPageUs(1); }} />
+          </div>
+
+          <div className="card overflow-hidden p-0">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-gray-50 border-b border-gray-200">
+                  <tr>
+                    {['#', 'Nome', 'E-mail', 'Papel', 'Cadastro', 'Último acesso', 'IP', 'Ações'].map(h => (
+                      <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-600 uppercase whitespace-nowrap">{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {loadingUs ? (
+                    <tr><td colSpan={8} className="text-center py-12 text-gray-400">Carregando…</td></tr>
+                  ) : usuarios.map(u => (
+                    <tr key={u.id} className="hover:bg-gray-50 transition-colors">
+                      <td className="px-4 py-3 text-gray-400 font-mono text-xs">#{u.id}</td>
+                      <td className="px-4 py-3 font-medium text-gray-900">{u.nome}</td>
+                      <td className="px-4 py-3 text-gray-600">{u.email}</td>
+                      <td className="px-4 py-3">
+                        <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
+                          u.papel === 'super_admin' ? 'bg-purple-100 text-purple-700' : u.papel === 'admin' ? 'bg-indigo-100 text-indigo-700' : 'bg-blue-100 text-blue-700'
+                        }`}>
+                          {u.papel === 'super_admin' ? '🛡️ Admin do Sistema' : u.papel === 'admin' ? '🧩 Admin' : '👤 Cidadão'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-gray-500 whitespace-nowrap">
+                        {new Date(u.criado_em).toLocaleDateString('pt-BR')}
+                      </td>
+                      <td className="px-4 py-3 text-gray-500 whitespace-nowrap">
+                        {u.ultimo_acesso
+                          ? new Date(u.ultimo_acesso).toLocaleDateString('pt-BR')
+                          : '—'}
+                      </td>
+                      <td className="px-4 py-3 text-gray-400 font-mono text-xs">
+                        {u.ultimo_ip || '—'}
+                      </td>
+                      <td className="px-4 py-3">
+                        <button onClick={() => alterarPapel(u.id, u.papel)}
+                          className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded hover:bg-gray-200 font-medium transition-colors">
+                          {u.papel === 'super_admin' ? '↓ Rebaixar' : u.papel === 'admin' ? '↑ Promover' : '↑ Tornar admin'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Paginacao page={pageUs} total={totalUs} onChange={setPageUs} />
+          </div>
+        </>
+      )}
+
+      {/* ── ABA AUDITORIA ── */}
+      {aba === 'auditoria' && (
+        <>
+          <div className="card mb-4">
+            <select className="input w-48"
+              value={filtroSucesso} onChange={e => { setFiltroSucesso(e.target.value); setPageAu(1); }}>
+              <option value="">Todos os logins</option>
+              <option value="true">✅ Bem-sucedidos</option>
+              <option value="false">❌ Falhos</option>
+            </select>
+          </div>
+
+          <div className="card overflow-hidden p-0">
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="bg-gray-50 border-b border-gray-200">
+                  <tr>
+                    {['Data/Hora', 'E-mail', 'Resultado', 'IP', 'Navegador'].map(h => (
+                      <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-gray-600 uppercase whitespace-nowrap">{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {loadingAu ? (
+                    <tr><td colSpan={5} className="text-center py-12 text-gray-400">Carregando…</td></tr>
+                  ) : auditoria.map(a => (
+                    <tr key={a.id} className="hover:bg-gray-50 transition-colors">
+                      <td className="px-4 py-3 text-gray-500 whitespace-nowrap text-xs">
+                        {new Date(a.criado_em).toLocaleString('pt-BR')}
+                      </td>
+                      <td className="px-4 py-3 text-gray-700">{a.email}</td>
+                      <td className="px-4 py-3">
+                        <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
+                          a.sucesso ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+                        }`}>
+                          {a.sucesso ? '✅ Sucesso' : '❌ Falha'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-gray-400 font-mono text-xs">{a.ip || '—'}</td>
+                      <td className="px-4 py-3 text-gray-400 text-xs max-w-xs truncate">
+                        {a.user_agent || '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Paginacao page={pageAu} total={totalAu} limit={30} onChange={setPageAu} />
+          </div>
+        </>
+      )}
+
+      {/* ── Modal de Status ── */}
+      {modalStatus && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+            <h2 className="font-bold text-gray-900 mb-1">Atualizar status</h2>
+            <p className="text-sm text-gray-500 mb-5 line-clamp-2">{modalStatus.titulo}</p>
+            <div className="grid grid-cols-2 gap-2 mb-4">
+              {STATUS_LIST.map(s => (
+                <button key={s.id} type="button"
+                  onClick={() => setNovoStatus(String(s.id))}
+                  className={`p-3 rounded-xl border-2 text-sm font-medium transition-all ${
+                    novoStatus === String(s.id)
+                      ? 'border-brand bg-blue-50 text-brand'
+                      : 'border-gray-200 text-gray-700 hover:border-gray-300'
+                  }`}>
+                  <StatusBadge nome={s.nome} />
+                </button>
+              ))}
+            </div>
+            <div className="mb-4">
+              <label className="label">Observação (opcional)</label>
+              <textarea className="input resize-none" rows={2} value={observacao}
+                onChange={e => setObservacao(e.target.value)}
+                placeholder="Motivo da mudança de status…" />
+            </div>
+            <div className="flex gap-3">
+              <button onClick={() => setModalStatus(null)} className="btn-outline flex-1">Cancelar</button>
+              <button onClick={salvarStatus} disabled={savingStatus} className="btn-primary flex-1">
+                {savingStatus ? 'Salvando…' : 'Salvar'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Modal de Edição ── */}
+      {modalEdit && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
+            <h2 className="font-bold text-gray-900 mb-4">Editar ocorrência #{modalEdit.id}</h2>
+            <div className="space-y-4">
+              <div>
+                <label className="label">Título</label>
+                <input className="input" value={formEdit.titulo}
+                  onChange={e => setFormEdit(p => ({ ...p, titulo: e.target.value }))} />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="label">Categoria</label>
+                  <select className="input" value={formEdit.categoria_id}
+                    onChange={e => setFormEdit(p => ({ ...p, categoria_id: e.target.value }))}>
+                    {categorias.map(c => <option key={c.id} value={c.id}>{c.icone} {c.nome}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="label">Bairro</label>
+                  <select className="input" value={formEdit.bairro_id}
+                    onChange={e => setFormEdit(p => ({ ...p, bairro_id: e.target.value }))}>
+                    <option value="">Sem bairro</option>
+                    {bairros.map(b => <option key={b.id} value={b.id}>{b.nome}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="label">Endereço</label>
+                <input className="input" value={formEdit.endereco}
+                  onChange={e => setFormEdit(p => ({ ...p, endereco: e.target.value }))} />
+              </div>
+              <div>
+                <label className="label">Descrição</label>
+                <textarea className="input resize-none" rows={3} value={formEdit.descricao}
+                  onChange={e => setFormEdit(p => ({ ...p, descricao: e.target.value }))} />
+              </div>
+            </div>
+            <div className="flex gap-3 mt-5">
+              <button onClick={() => setModalEdit(null)} className="btn-outline flex-1">Cancelar</button>
+              <button onClick={salvarEdicao} disabled={savingEdit} className="btn-primary flex-1">
+                {savingEdit ? 'Salvando…' : 'Salvar alterações'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

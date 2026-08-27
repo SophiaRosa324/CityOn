@@ -1,0 +1,96 @@
+import { useEffect, useRef } from 'react';
+import L from 'leaflet';
+
+// Fix default icon paths (problema conhecido com Vite + Leaflet)
+delete L.Icon.Default.prototype._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+  iconUrl:       'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+  shadowUrl:     'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+});
+
+const STATUS_COLORS = {
+  1: '#D97706',  // Pendente
+  2: '#DC2626',  // Urgente
+  3: '#2563EB',  // Em Análise
+  4: '#059669',  // Resolvido
+};
+
+/**
+ * Componente de mapa reutilizável baseado em Leaflet.
+ *
+ * Props:
+ *  center      [lat, lng]   – centro inicial
+ *  zoom        number       – zoom inicial
+ *  markers     Array        – [{ lat, lng, titulo, status_id, id }]
+ *  onMapClick  fn(lat, lng) – callback ao clicar no mapa (modo seleção)
+ *  height      string       – altura CSS (default '100%')
+ */
+export default function LeafletMap({
+  center = [-23.4982, -47.458277],
+  zoom   = 13,
+  markers = [],
+  onMapClick,
+  onMarkerClick,
+  height = '100%',
+}) {  
+  const containerRef = useRef(null);
+  const mapRef       = useRef(null);
+  const clickMarker  = useRef(null);
+  const layerGroup   = useRef(null);
+
+  // Inicializa mapa uma única vez
+  useEffect(() => {
+    if (mapRef.current) return;
+    const map = L.map(containerRef.current).setView(center, zoom);
+    mapRef.current  = map;
+    layerGroup.current = L.layerGroup().addTo(map);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© <a href="https://openstreetmap.org">OpenStreetMap</a>',
+    }).addTo(map);
+
+    if (onMapClick) {
+      map.on('click', ({ latlng }) => {
+        if (clickMarker.current) map.removeLayer(clickMarker.current);
+        clickMarker.current = L.marker([latlng.lat, latlng.lng]).addTo(map);
+        onMapClick(latlng.lat, latlng.lng);
+      });
+    }
+
+    return () => { map.remove(); mapRef.current = null; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Atualiza marcadores quando a prop muda
+  useEffect(() => {
+    if (!layerGroup.current) return;
+    layerGroup.current.clearLayers();
+
+    markers.forEach((marker) => {
+      const { lat, lng, titulo, status_id } = marker;
+      if (!lat || !lng) return;
+      const color = STATUS_COLORS[status_id] ?? '#64748B';
+      const icon  = L.divIcon({
+        className: '',
+        html: `<div style="
+          background:${color};width:16px;height:16px;
+          border-radius:50%;border:3px solid white;
+          box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:pointer
+        "></div>`,
+        iconSize:   [16, 16],
+        iconAnchor: [8, 8],
+      });
+
+      const mapMarker = L.marker([lat, lng], { icon }).addTo(layerGroup.current);
+      mapMarker.bindPopup(titulo ?? '');
+      if (onMarkerClick) {
+        mapMarker.on('click', () => onMarkerClick(marker));
+      }
+    });
+  }, [markers, onMarkerClick]);
+
+  return (
+    <div ref={containerRef} style={{ height, width: '100%', zIndex: 0 }} />
+  );
+}

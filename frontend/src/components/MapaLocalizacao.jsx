@@ -1,0 +1,402 @@
+/**
+ * MapaLocalizacao.jsx — Seleção de localização para nova ocorrência
+ * Reescrito de Mapbox GL JS para Leaflet + OpenStreetMap.
+ *
+ * Funcionalidades preservadas:
+ *   - Geolocalização automática ao abrir
+ *   - Busca de endereço via Nominatim (OpenStreetMap, gratuito, sem chave)
+ *   - Clique no mapa para marcar ponto
+ *   - Coordenadas manuais
+ *   - Pin arrastável
+ *   - Botões Centralizar e Limpar
+ */
+
+import { useEffect, useRef, useState, useCallback } from 'react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+
+// Cidade padrão quando geolocalização é negada
+const CIDADE_PADRAO = {
+  nome:      'Sorocaba, SP',
+  latitude:  -23.5015,
+  longitude: -47.4526,
+  zoom:      13,
+};
+
+const ZOOM_USUARIO  = 15;
+const ZOOM_ENDERECO = 16;
+const ZOOM_MANUAL   = 15;
+
+// ── Ícones ────────────────────────────────────────────────────────────────────
+
+function criarIconePin() {
+  return L.divIcon({
+    className: '',
+    html: `<svg width="28" height="36" viewBox="0 0 28 36" fill="none">
+      <path d="M14 0C6.268 0 0 6.268 0 14C0 24.5 14 36 14 36C14 36 28 24.5 28 14C28 6.268 21.732 0 14 0Z" fill="#DC2626"/>
+      <circle cx="14" cy="14" r="6" fill="white"/>
+    </svg>`,
+    iconSize:   [28, 36],
+    iconAnchor: [14, 36],
+  });
+}
+
+function criarIconeUsuario() {
+  return L.divIcon({
+    className: '',
+    html: `
+      <div style="position:relative;width:20px;height:20px;">
+        <div style="position:absolute;inset:0;background:#2563EB;border-radius:50%;border:3px solid white;box-shadow:0 2px 8px rgba(37,99,235,.6);"></div>
+        <div style="position:absolute;inset:-8px;background:rgba(37,99,235,.2);border-radius:50%;animation:pulsar-loc 1.8s ease-out infinite;"></div>
+      </div>
+      <style>@keyframes pulsar-loc{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.8);opacity:0}}</style>`,
+    iconSize:   [20, 20],
+    iconAnchor: [10, 10],
+  });
+}
+
+// ── Hook de geolocalização ────────────────────────────────────────────────────
+function useGeolocalizacao() {
+  const [estado, setEstado] = useState('idle');
+
+  const obter = useCallback(() => new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      setEstado('negado');
+      return reject(new Error('Geolocalização não suportada.'));
+    }
+    setEstado('buscando');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { setEstado('ok'); resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }); },
+      (err) => { setEstado(err.code === 1 ? 'negado' : 'erro'); reject(err); },
+      { timeout: 10000, maximumAge: 30000 }
+    );
+  }), []);
+
+  return { estado, obter };
+}
+
+// ── Hook de busca de endereço via Nominatim (sem chave de API) ────────────────
+function useBuscaEndereco() {
+  const [buscando, setBuscando] = useState(false);
+  const [erro,     setErro]     = useState('');
+
+  const buscar = useCallback(async (texto) => {
+    if (!texto.trim()) return null;
+    setBuscando(true);
+    setErro('');
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(texto)}`;
+      const res  = await fetch(url, { headers: { 'Accept-Language': 'pt-BR' } });
+      const data = await res.json();
+      if (!data.length) {
+        setErro('Endereço não encontrado.');
+        return null;
+      }
+      return {
+        lat:   parseFloat(data[0].lat),
+        lng:   parseFloat(data[0].lon),
+        label: data[0].display_name,
+      };
+    } catch {
+      setErro('Erro ao buscar endereço. Verifique sua conexão.');
+      return null;
+    } finally {
+      setBuscando(false);
+    }
+  }, []);
+
+  return { buscar, buscando, erro, setErro };
+}
+
+// ── Componente principal ──────────────────────────────────────────────────────
+export default function MapaLocalizacao({ onChange, altura = '380px' }) {
+  const containerRef   = useRef(null);
+  const mapRef         = useRef(null);
+  const pinRef         = useRef(null);   // marcador arrastável da ocorrência
+  const marcadorGeoRef = useRef(null);   // marcador "sua localização"
+
+  const [coordenadas,        setCoordenadas]        = useState(null);
+  const [abaAtiva,           setAbaAtiva]           = useState('geo');
+  const [msgStatus,          setMsgStatus]          = useState('');
+  const [tipoStatus,         setTipoStatus]         = useState('info');
+  const [buscaTexto,         setBuscaTexto]         = useState('');
+  const [painelManualAberto, setPainelManualAberto] = useState(false);
+  const [coordManualLat,     setCoordManualLat]     = useState('');
+  const [coordManualLng,     setCoordManualLng]     = useState('');
+
+  const geo   = useGeolocalizacao();
+  const nomim = useBuscaEndereco();
+
+  const mostrarStatus = (msg, tipo = 'info') => { setMsgStatus(msg); setTipoStatus(tipo); };
+
+  // ── Inicializa o mapa ──────────────────────────────────────────────────────
+  useEffect(() => {
+    if (mapRef.current) return;
+
+    const map = L.map(containerRef.current, { zoomControl: false })
+      .setView([CIDADE_PADRAO.latitude, CIDADE_PADRAO.longitude], CIDADE_PADRAO.zoom);
+
+    mapRef.current = map;
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© <a href="https://openstreetmap.org">OpenStreetMap</a>',
+      maxZoom: 19,
+    }).addTo(map);
+
+    L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+    // Cursor crosshair indica modo de seleção
+    map.getContainer().style.cursor = 'crosshair';
+
+    // Clique no mapa → posiciona pin
+    map.on('click', (e) => {
+      colocarPin(e.latlng.lat, e.latlng.lng, map);
+    });
+
+    // Tenta geolocalização automática silenciosa
+    obterGeolocalizacao(map, true);
+
+    return () => { map.remove(); mapRef.current = null; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ── Helpers ───────────────────────────────────────────────────────────────
+  const voarPara = useCallback((lat, lng, zoom, mapa) => {
+    const m = mapa ?? mapRef.current;
+    m?.flyTo([lat, lng], zoom, { animate: true, duration: 0.7 });
+  }, []);
+
+  const colocarPin = useCallback((lat, lng, mapa) => {
+    const m = mapa ?? mapRef.current;
+    if (!m) return;
+
+    if (pinRef.current) m.removeLayer(pinRef.current);
+
+    const pin = L.marker([lat, lng], { icon: criarIconePin(), draggable: true }).addTo(m);
+
+    pin.on('dragend', () => {
+      const pos = pin.getLatLng();
+      atualizarCoordenadas(pos.lat, pos.lng);
+    });
+
+    pinRef.current = pin;
+    atualizarCoordenadas(lat, lng);
+  }, []); // eslint-disable-line
+
+  const atualizarCoordenadas = useCallback((lat, lng) => {
+    const c = { lat: parseFloat(lat.toFixed(6)), lng: parseFloat(lng.toFixed(6)) };
+    setCoordenadas(c);
+    onChange?.(c.lat, c.lng);
+  }, [onChange]);
+
+  // ── Geolocalização ────────────────────────────────────────────────────────
+  const obterGeolocalizacao = useCallback(async (mapa, silencioso = false) => {
+    setMsgStatus('');
+    try {
+      const { lat, lng } = await geo.obter();
+      const m = mapa ?? mapRef.current;
+
+      if (marcadorGeoRef.current) m.removeLayer(marcadorGeoRef.current);
+      marcadorGeoRef.current = L.marker([lat, lng], { icon: criarIconeUsuario() })
+        .bindPopup('Sua localização')
+        .addTo(m);
+
+      colocarPin(lat, lng, m);
+      voarPara(lat, lng, ZOOM_USUARIO, m);
+      mostrarStatus('Localização atual aplicada!', 'ok');
+    } catch (err) {
+      if (silencioso) {
+        mostrarStatus(`Mapa iniciado em ${CIDADE_PADRAO.nome}. Clique no mapa para marcar o local.`, 'info');
+      } else {
+        mostrarStatus(
+          err.code === 1
+            ? 'Permissão negada. Clique no mapa ou busque um endereço.'
+            : 'Não foi possível obter sua localização.',
+          'erro'
+        );
+      }
+    }
+  }, [geo, colocarPin, voarPara]);
+
+  // ── Busca de endereço ─────────────────────────────────────────────────────
+  const buscarEndereco = useCallback(async (e) => {
+    e?.preventDefault();
+    const resultado = await nomim.buscar(buscaTexto);
+    if (!resultado) return;
+    colocarPin(resultado.lat, resultado.lng);
+    voarPara(resultado.lat, resultado.lng, ZOOM_ENDERECO);
+    mostrarStatus(`Encontrado: ${resultado.label.split(',').slice(0, 2).join(',')}`, 'ok');
+  }, [nomim, buscaTexto, colocarPin, voarPara]);
+
+  // ── Coordenadas manuais ───────────────────────────────────────────────────
+  const aplicarManual = useCallback(() => {
+    const lat = parseFloat(coordManualLat);
+    const lng = parseFloat(coordManualLng);
+    if (isNaN(lat) || isNaN(lng)) return mostrarStatus('Insira coordenadas numéricas válidas.', 'erro');
+    if (lat < -90  || lat > 90)  return mostrarStatus('Latitude deve estar entre -90 e 90.', 'erro');
+    if (lng < -180 || lng > 180) return mostrarStatus('Longitude deve estar entre -180 e 180.', 'erro');
+    colocarPin(lat, lng);
+    voarPara(lat, lng, ZOOM_MANUAL);
+    mostrarStatus('Localização manual aplicada!', 'ok');
+  }, [coordManualLat, coordManualLng, colocarPin, voarPara]);
+
+  // ── Limpar marcador ───────────────────────────────────────────────────────
+  const limpar = useCallback(() => {
+    if (pinRef.current && mapRef.current) {
+      mapRef.current.removeLayer(pinRef.current);
+      pinRef.current = null;
+    }
+    setCoordenadas(null);
+    onChange?.(null, null);
+    mostrarStatus('Marcador removido.', 'info');
+  }, [onChange]);
+
+  // ── Centralizar no ponto marcado ──────────────────────────────────────────
+  const centralizar = useCallback(() => {
+    if (!coordenadas || !mapRef.current) return;
+    mapRef.current.flyTo([coordenadas.lat, coordenadas.lng], mapRef.current.getZoom(), { animate: true, duration: 0.5 });
+  }, [coordenadas]);
+
+  const estiloStatus = {
+    ok:   'bg-green-50 text-green-700 border-green-200',
+    erro: 'bg-red-50 text-red-700 border-red-200',
+    info: 'bg-blue-50 text-blue-700 border-blue-200',
+  };
+
+  const Spinner = () => (
+    <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
+      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
+      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+    </svg>
+  );
+
+  return (
+    <div className="flex flex-col gap-3">
+
+      {/* Barra de ferramentas */}
+      <div className="flex flex-wrap gap-2">
+        <button type="button"
+          onClick={() => { setAbaAtiva('geo'); obterGeolocalizacao(); }}
+          disabled={geo.estado === 'buscando'}
+          className={`flex items-center gap-1.5 text-sm font-medium px-3 py-2 rounded-lg border transition-colors ${
+            abaAtiva === 'geo'
+              ? 'bg-brand text-white border-brand'
+              : 'bg-white text-gray-700 border-gray-300 hover:border-brand hover:text-brand'
+          } disabled:opacity-50`}>
+          {geo.estado === 'buscando' ? <Spinner /> : '📍'} Minha localização
+        </button>
+
+        <button type="button"
+          onClick={() => setAbaAtiva(abaAtiva === 'busca' ? 'geo' : 'busca')}
+          className={`flex items-center gap-1.5 text-sm font-medium px-3 py-2 rounded-lg border transition-colors ${
+            abaAtiva === 'busca'
+              ? 'bg-brand text-white border-brand'
+              : 'bg-white text-gray-700 border-gray-300 hover:border-brand hover:text-brand'
+          }`}>
+          <i className="fa-solid fa-magnifying-glass" /> Buscar endereço
+        </button>
+
+        <button type="button"
+          onClick={() => { setAbaAtiva('manual'); setPainelManualAberto(p => !p); }}
+          className={`flex items-center gap-1.5 text-sm font-medium px-3 py-2 rounded-lg border transition-colors ${
+            abaAtiva === 'manual'
+              ? 'bg-brand text-white border-brand'
+              : 'bg-white text-gray-700 border-gray-300 hover:border-brand hover:text-brand'
+          }`}>
+          <i className={`fa-solid ${painelManualAberto && abaAtiva === 'manual' ? 'fa-chevron-up' : 'fa-chevron-down'}`} /> Coordenadas
+        </button>
+
+        <div className="flex-1" />
+
+        {coordenadas && (
+          <button type="button" onClick={centralizar}
+            className="flex items-center gap-1.5 text-sm text-slate-600 border border-slate-300 px-3 py-2 rounded-lg hover:bg-slate-50 transition-colors">
+            <i className="fa-solid fa-crosshairs" /> Centralizar
+          </button>
+        )}
+        {coordenadas && (
+          <button type="button" onClick={limpar}
+            className="flex items-center gap-1.5 text-sm text-red-600 border border-red-200 px-3 py-2 rounded-lg hover:bg-red-50 transition-colors">
+            <i className="fa-solid fa-xmark" /> Limpar
+          </button>
+        )}
+      </div>
+
+      {/* Busca de endereço */}
+      {abaAtiva === 'busca' && (
+        <form onSubmit={buscarEndereco} className="flex gap-2">
+          <input className="input flex-1"
+            placeholder="Ex: Rua XV de Novembro, Sorocaba"
+            value={buscaTexto}
+            onChange={e => { setBuscaTexto(e.target.value); nomim.setErro(''); }} />
+          <button type="submit" disabled={nomim.buscando || !buscaTexto.trim()}
+            className="btn-primary px-4 flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50">
+            {nomim.buscando ? <Spinner /> : <i className="fa-solid fa-magnifying-glass" />}
+            {nomim.buscando ? 'Buscando...' : 'Buscar'}
+          </button>
+        </form>
+      )}
+
+      {nomim.erro && (
+        <p className="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-lg border border-red-200">
+          {nomim.erro}
+        </p>
+      )}
+
+      {/* Coordenadas manuais */}
+      {abaAtiva === 'manual' && painelManualAberto && (
+        <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3">
+          <p className="text-xs text-gray-500 font-medium">Inserir coordenadas manualmente</p>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="label">Latitude</label>
+              <input className="input" type="number" step="any" min="-90" max="90"
+                placeholder="-23.501500" value={coordManualLat}
+                onChange={e => setCoordManualLat(e.target.value)} />
+            </div>
+            <div>
+              <label className="label">Longitude</label>
+              <input className="input" type="number" step="any" min="-180" max="180"
+                placeholder="-47.452600" value={coordManualLng}
+                onChange={e => setCoordManualLng(e.target.value)} />
+            </div>
+          </div>
+          <button type="button" onClick={aplicarManual}
+            disabled={!coordManualLat || !coordManualLng}
+            className="btn-primary w-full disabled:opacity-50">
+            Ir para localização
+          </button>
+        </div>
+      )}
+
+      {/* Mensagem de status */}
+      {msgStatus && (
+        <p className={`flex items-center gap-2 text-sm px-3 py-2 rounded-lg border ${estiloStatus[tipoStatus]}`}>
+          {tipoStatus === 'ok'   && <i className="fa-solid fa-circle-check" />}
+          {tipoStatus === 'erro' && <i className="fa-solid fa-triangle-exclamation" />}
+          {tipoStatus === 'info' && <i className="fa-solid fa-circle-info" />}
+          {msgStatus}
+        </p>
+      )}
+
+      {/* Mapa */}
+      <div
+        ref={containerRef}
+        style={{ height: altura, width: '100%', zIndex: 0 }}
+        className="rounded-xl overflow-hidden border border-gray-200"
+      />
+
+      {/* Coordenadas selecionadas */}
+      {coordenadas ? (
+        <p className="text-xs text-green-700 font-medium">
+          ✓ Ponto marcado: {coordenadas.lat}, {coordenadas.lng}
+          <span className="text-gray-400 font-normal ml-1">· Arraste o pin para ajustar</span>
+        </p>
+      ) : (
+        <p className="text-xs text-gray-400">
+          Clique no mapa para marcar o local do problema.
+        </p>
+      )}
+    </div>
+  );
+}

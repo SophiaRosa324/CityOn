@@ -1,0 +1,234 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import api from '../services/api';
+import { useAuth } from '../contexts/AuthContext';
+import StatusBadge from '../components/StatusBadge';
+import StatCard from '../components/StatCard';
+
+export default function Perfil() {
+  const { user, isAdmin, login } = useAuth();
+  const papelLabel = user?.papel === 'super_admin' ? 'Admin do Sistema' : user?.papel === 'admin' ? 'Administrador' : 'Cidadão';
+  const [perfil,      setPerfil]      = useState(null);
+  const [ocorrencias, setOcorrencias] = useState([]);
+  const [favoritos,   setFavoritos]   = useState([]);
+  const [loading,     setLoading]     = useState(true);
+  const [aba,         setAba]         = useState('ocorrencias'); // ocorrencias | favoritos
+
+  // edição de perfil
+  const [editando,    setEditando]    = useState(false);
+  const [formPerfil,  setFormPerfil]  = useState({ nome: '', senha_atual: '', nova_senha: '', confirmar: '' });
+  const [salvando,    setSalvando]    = useState(false);
+  const [msg,         setMsg]         = useState('');
+  const [erroForm,    setErroForm]    = useState('');
+
+  useEffect(() => {
+    Promise.all([
+      api.get('/auth/perfil'),
+      api.get('/ocorrencias/minhas'),
+      api.get('/ocorrencias/favoritos').catch(() => ({ data: [] })),
+    ]).then(([p, o, f]) => {
+      setPerfil(p.data);
+      setOcorrencias(o.data ?? []);
+      setFavoritos(f.data ?? []);
+      setFormPerfil(prev => ({ ...prev, nome: p.data.usuario?.nome || '' }));
+    }).finally(() => setLoading(false));
+  }, []);
+
+  const salvarPerfil = async () => {
+    setErroForm('');
+    setMsg('');
+    if (formPerfil.nova_senha && formPerfil.nova_senha !== formPerfil.confirmar)
+      return setErroForm('As senhas não coincidem.');
+    if (formPerfil.nova_senha && formPerfil.nova_senha.length < 6)
+      return setErroForm('Nova senha deve ter pelo menos 6 caracteres.');
+
+    setSalvando(true);
+    try {
+      await api.patch('/auth/perfil', {
+        nome:        formPerfil.nome.trim(),
+        senha_atual: formPerfil.senha_atual || undefined,
+        nova_senha:  formPerfil.nova_senha  || undefined,
+      });
+
+      // Atualiza nome no contexto
+      const novoUser = { ...user, nome: formPerfil.nome.trim() };
+      const token = localStorage.getItem('ca_token');
+      login(token, novoUser);
+
+      setMsg('Perfil atualizado com sucesso!');
+      setEditando(false);
+      setFormPerfil(prev => ({ ...prev, senha_atual: '', nova_senha: '', confirmar: '' }));
+      // Refaz busca do perfil
+      api.get('/auth/perfil').then(r => setPerfil(r.data));
+    } catch (e) {
+      setErroForm(e.response?.data?.erro || 'Erro ao salvar.');
+    } finally {
+      setSalvando(false);
+    }
+  };
+
+  if (loading) return (
+    <div className="flex items-center justify-center h-64 text-slate-400">Carregando…</div>
+  );
+
+  const resolvidos    = ocorrencias.filter(o => o.status_id === 4).length;
+  const pendentes     = ocorrencias.filter(o => o.status_id === 1).length;
+  const taxaResolucao = ocorrencias.length > 0
+    ? Math.round((resolvidos / ocorrencias.length) * 100) : 0;
+  const u = perfil?.usuario ?? user;
+
+  const listaAtiva = aba === 'favoritos' ? favoritos : ocorrencias;
+
+  return (
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10">
+
+      {/* ── Card de identidade ─────────────────────────────── */}
+      <div className="card flex items-center gap-5 mb-8">
+        <div className="w-16 h-16 rounded-full bg-brand text-white flex items-center justify-center text-2xl font-bold uppercase flex-shrink-0">
+          {u?.nome?.[0]}
+        </div>
+        <div className="flex-1 min-w-0">
+          <h1 className="text-xl font-bold text-slate-900 truncate">{u?.nome}</h1>
+          <p className="text-sm text-slate-500 truncate">{u?.email}</p>
+          <div className="flex items-center gap-2 mt-1 flex-wrap">
+            <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
+              isAdmin ? 'bg-purple-50 text-purple-700 ring-1 ring-inset ring-purple-200' : 'bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-200'
+            }`}>
+              {isAdmin ? <><i className="fa-solid fa-shield-halved mr-1.5" />{papelLabel}</> : <><i className="fa-solid fa-user mr-1.5" />Cidadão</>}
+            </span>
+            {perfil?.usuario?.ultimo_acesso && (
+              <span className="text-xs text-slate-400">
+                Último acesso: {new Date(perfil.usuario.ultimo_acesso).toLocaleDateString('pt-BR')}
+              </span>
+            )}
+          </div>
+        </div>
+        <button onClick={() => { setEditando(!editando); setErroForm(''); setMsg(''); }}
+          className="btn-outline text-sm py-1.5 shrink-0">
+          {editando ? 'Cancelar' : <><i className="fa-solid fa-pen mr-1.5" />Editar perfil</>}
+        </button>
+      </div>
+
+      {/* ── Formulário de edição ────────────────────────────── */}
+      {editando && (
+        <div className="card mb-8 space-y-4">
+          <h2 className="font-semibold text-slate-900">Editar perfil</h2>
+
+          {erroForm && <div className="bg-red-50 text-red-700 text-sm px-3 py-2 rounded-lg">{erroForm}</div>}
+          {msg      && <div className="bg-green-50 text-green-700 text-sm px-3 py-2 rounded-lg">{msg}</div>}
+
+          <div>
+            <label className="label">Nome</label>
+            <input className="input" value={formPerfil.nome}
+              onChange={e => setFormPerfil(p => ({ ...p, nome: e.target.value }))} />
+          </div>
+
+          <p className="text-xs text-slate-500 font-medium pt-2 border-t border-slate-100">
+            Alterar senha (deixe em branco para manter a atual)
+          </p>
+
+          <div>
+            <label className="label">Senha atual</label>
+            <input className="input" type="password" autoComplete="current-password"
+              value={formPerfil.senha_atual}
+              onChange={e => setFormPerfil(p => ({ ...p, senha_atual: e.target.value }))} />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="label">Nova senha</label>
+              <input className="input" type="password" autoComplete="new-password"
+                value={formPerfil.nova_senha}
+                onChange={e => setFormPerfil(p => ({ ...p, nova_senha: e.target.value }))} />
+            </div>
+            <div>
+              <label className="label">Confirmar nova senha</label>
+              <input className="input" type="password" autoComplete="new-password"
+                value={formPerfil.confirmar}
+                onChange={e => setFormPerfil(p => ({ ...p, confirmar: e.target.value }))} />
+            </div>
+          </div>
+
+          <button onClick={salvarPerfil} disabled={salvando} className="btn-primary w-full">
+            {salvando ? 'Salvando…' : 'Salvar alterações'}
+          </button>
+        </div>
+      )}
+
+      {msg && !editando && (
+        <div className="bg-green-50 text-green-700 text-sm px-4 py-3 rounded-lg mb-6">{msg}</div>
+      )}
+
+      {/* ── Stats pessoais ──────────────────────────────────── */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+        <StatCard label="Reportados"     value={ocorrencias.length} icon={<i className="fa-solid fa-clipboard-list" />} color="blue" />
+        <StatCard label="Resolvidos"     value={resolvidos}         icon={<i className="fa-solid fa-circle-check" />} color="emerald" />
+        <StatCard label="Pendentes"      value={pendentes}          icon={<i className="fa-solid fa-hourglass-half" />} color="yellow" />
+        <StatCard label="Taxa resolução" value={`${taxaResolucao}%`} icon={<i className="fa-solid fa-trophy" />} color="slate" />
+      </div>
+
+      {/* ── Abas ocorrências / favoritos ────────────────────── */}
+      <div className="card overflow-hidden p-0">
+        <div className="flex border-b border-slate-100">
+          {[
+            { key: 'ocorrencias', label: <><i className="fa-solid fa-clipboard-list mr-1.5" />Minhas ocorrências ({ocorrencias.length})</> },
+            { key: 'favoritos',   label: <><i className="fa-solid fa-star mr-1.5" />Favoritos ({favoritos.length})</> },
+          ].map(t => (
+            <button key={t.key} onClick={() => setAba(t.key)}
+              className={`flex-1 py-3 text-sm font-medium transition-colors ${
+                aba === t.key
+                  ? 'text-brand border-b-2 border-brand bg-blue-50'
+                  : 'text-slate-500 hover:text-slate-800'
+              }`}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {listaAtiva.length === 0 ? (
+          <div className="text-center py-14 text-slate-400">
+            <i className={`fa-solid ${aba === 'favoritos' ? 'fa-star text-amber-300' : 'fa-inbox text-slate-300'} text-4xl mb-3 block`} />
+            <p className="mb-4">
+              {aba === 'favoritos'
+                ? 'Você ainda não favoritou nenhuma ocorrência.'
+                : 'Você ainda não registrou nenhuma ocorrência.'}
+            </p>
+            {aba === 'ocorrencias' && (
+              <Link to="/registrar" className="btn-primary inline-block">Reportar agora</Link>
+            )}
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {listaAtiva.filter(Boolean).map(o => (
+              <Link key={o.id} to={`/ocorrencia/${o.id}`}
+                className="flex items-center gap-4 px-5 py-4 hover:bg-slate-50 transition-colors">
+                {o.imagens?.[0] ? (
+                  <img src={o.imagens[0].url} alt=""
+                    className="w-12 h-12 rounded-lg object-cover flex-shrink-0" />
+                ) : (
+                  <div className="w-12 h-12 rounded-lg bg-slate-100 flex items-center justify-center text-2xl flex-shrink-0">
+                    {o.categoria?.icone}
+                  </div>
+                )}
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium text-slate-900 truncate">{o.titulo}</p>
+                  <p className="text-xs text-slate-500">
+                    {o.categoria?.nome}
+                    {o.bairro && <> · {o.bairro.nome}</>}
+                    {' · '}{new Date(o.criado_em).toLocaleDateString('pt-BR')}
+                  </p>
+                </div>
+                <StatusBadge nome={o.status?.nome} />
+              </Link>
+            ))}
+          </div>
+        )}
+
+        {aba === 'ocorrencias' && ocorrencias.length > 0 && (
+          <div className="px-5 py-3 border-t border-slate-100 text-right">
+            <Link to="/registrar" className="btn-primary text-sm py-1.5">+ Reportar nova</Link>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

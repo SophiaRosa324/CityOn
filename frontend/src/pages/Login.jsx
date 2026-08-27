@@ -1,0 +1,150 @@
+import { useState } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import api from '../services/api';
+import { useAuth } from '../contexts/AuthContext';
+
+export default function Login() {
+  const nav      = useNavigate();
+  const location = useLocation();
+  const { login } = useAuth();
+  const from     = location.state?.from?.pathname ?? '/';
+
+  const [form,    setForm]    = useState({ email: '', senha: '' });
+  const [erro,    setErro]    = useState('');
+  const [loading, setLoading] = useState(false);
+  const [emailNaoVerificado, setEmailNaoVerificado] = useState(false);
+  const [reenvioOk, setReenvioOk] = useState(false);
+
+  const handle = (e) => setForm(p => ({ ...p, [e.target.name]: e.target.value }));
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setErro('');
+    setEmailNaoVerificado(false);
+    setLoading(true);
+    try {
+      const { data } = await api.post('/auth/login', form);
+      login(data.token, data.usuario);
+      nav(['admin', 'super_admin'].includes(data.usuario.papel) ? '/admin' : from, { replace: true });
+    } catch (err) {
+      const resposta = err.response?.data;
+      if (resposta?.codigo === 'EMAIL_NAO_VERIFICADO') {
+        setEmailNaoVerificado(true);
+      } else {
+        setErro(resposta?.erro ?? 'Erro ao entrar. Tente novamente.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const reenviarVerificacao = async () => {
+    try {
+      await api.post('/auth/reenviar-verificacao', { email: form.email });
+      setReenvioOk(true);
+    } catch {}
+  };
+
+  return (
+    <div className="min-h-[80vh] flex items-center justify-center px-4">
+      <div className="w-full max-w-md">
+        <div className="card">
+
+          {/* Logo */}
+          <div className="text-center mb-6">
+            <i className="fa-solid fa-city text-brand text-3xl" />
+            <h1 className="text-2xl font-bold text-slate-900 mt-2">Entrar</h1>
+            <p className="text-sm text-slate-500">Acesse sua conta CidadeAtiva</p>
+          </div>
+
+          {/* Erro generico */}
+          {erro && (
+            <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl mb-4">
+              {erro}
+            </div>
+          )}
+
+          {/* E-mail nao verificado */}
+          {emailNaoVerificado && (
+            <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-4">
+              <p className="text-sm font-semibold text-amber-800 mb-1 flex items-center gap-2">
+                <i className="fa-solid fa-envelope-circle-exclamation" /> E-mail nao verificado
+              </p>
+              <p className="text-sm text-amber-700 mb-3">
+                Confirme seu e-mail para ativar sua conta. Verifique sua caixa de entrada.
+              </p>
+              {reenvioOk ? (
+                <p className="text-sm text-emerald-700 font-medium flex items-center gap-2">
+                  <i className="fa-solid fa-circle-check" /> Novo e-mail enviado! Verifique sua caixa de entrada.
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  onClick={reenviarVerificacao}
+                  className="text-sm font-medium text-amber-800 underline hover:no-underline"
+                >
+                  Reenviar e-mail de verificação
+                </button>
+              )}
+            </div>
+          )}
+
+          <form onSubmit={submit} className="space-y-4">
+            <div>
+              <label className="label">E-mail</label>
+              <input
+                className="input"
+                type="email"
+                name="email"
+                value={form.email}
+                onChange={handle}
+                required
+                autoComplete="email"
+                placeholder="seu@email.com"
+              />
+            </div>
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="label mb-0">Senha</label>
+                <Link
+                  to="/esqueci-senha"
+                  className="text-xs text-brand hover:underline"
+                >
+                  Esqueceu a senha?
+                </Link>
+              </div>
+              <input
+                className="input"
+                type="password"
+                name="senha"
+                value={form.senha}
+                onChange={handle}
+                required
+                autoComplete="current-password"
+                placeholder="••••••••"
+              />
+            </div>
+            <button className="btn-primary w-full py-2.5" disabled={loading}>
+              {loading ? (
+                <span className="flex items-center justify-center gap-2">
+                  <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                  </svg>
+                  Entrando...
+                </span>
+              ) : 'Entrar'}
+            </button>
+          </form>
+
+          <p className="text-sm text-center text-slate-500 mt-5">
+            Não tem conta?{' '}
+            <Link to="/cadastro" className="text-brand font-medium hover:underline">
+              Criar conta grátis
+            </Link>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

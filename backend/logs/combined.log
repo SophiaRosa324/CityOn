@@ -1,0 +1,131 @@
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-20 10:34:41"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-20 10:34:41"}
+{"assunto":"Confirme seu e-mail - CidadeAtiva","erro":"The seudominio.com domain is not verified. Please, add and verify your domain on https://resend.com/domains","level":"error","message":"Resend: erro ao enviar e-mail","para":"sophiarsm85@gmai.com","timestamp":"2026-08-20 10:36:48"}
+{"email":"sophiarsm85@gmai.com","id":3,"level":"info","message":"Novo usuario registrado (aguardando verificacao)","timestamp":"2026-08-20 10:36:48"}
+{"assunto":"Confirme seu e-mail - CidadeAtiva","erro":"The seudominio.com domain is not verified. Please, add and verify your domain on https://resend.com/domains","level":"error","message":"Resend: erro ao enviar e-mail","para":"sophiarsm85@gmai.com","timestamp":"2026-08-20 10:38:29"}
+{"assunto":"Confirme seu e-mail - CidadeAtiva","erro":"The seudominio.com domain is not verified. Please, add and verify your domain on https://resend.com/domains","level":"error","message":"Resend: erro ao enviar e-mail","para":"sophiarsm85@gmail.com","timestamp":"2026-08-20 10:39:56"}
+{"email":"sophiarsm85@gmail.com","id":4,"level":"info","message":"Novo usuario registrado (aguardando verificacao)","timestamp":"2026-08-20 10:39:56"}
+{"assunto":"Confirme seu e-mail - CidadeAtiva","erro":"The seudominio.com domain is not verified. Please, add and verify your domain on https://resend.com/domains","level":"error","message":"Resend: erro ao enviar e-mail","para":"sophiarsm8@gmail.com","timestamp":"2026-08-20 10:47:30"}
+{"email":"sophiarsm8@gmail.com","id":5,"level":"info","message":"Novo usuario registrado (aguardando verificacao)","timestamp":"2026-08-20 10:47:30"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-20 22:09:30"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-20 22:09:30"}
+{"id":1,"ip":"::1","level":"info","message":"Login realizado","timestamp":"2026-08-20 22:10:25"}
+{"admin":1,"id":10,"level":"info","message":"Ocorrência editada pelo admin","timestamp":"2026-08-20 22:26:52"}
+{"admin":1,"id":11,"level":"info","message":"Ocorrência editada pelo admin","timestamp":"2026-08-20 22:27:24"}
+{"assunto":"Confirme seu e-mail - CidadeAtiva","erro":"The aaechueark.resend.app domain is not verified. Please, add and verify your domain on https://resend.com/domains","level":"error","message":"Resend: erro ao enviar e-mail","para":"sophiarsm85@gmail.com","timestamp":"2026-08-20 23:01:06"}
+{"email":"sophiarsm85@gmail.com","id":6,"level":"info","message":"Novo usuario registrado (aguardando verificacao)","timestamp":"2026-08-20 23:01:06"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-20 23:10:07"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-20 23:10:08"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-20 23:11:40"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-20 23:11:40"}
+{"assunto":"Confirme seu e-mail - CidadeAtiva","erro":"The aaechueark.resend.app domain is not verified. Please, add and verify your domain on https://resend.com/domains","level":"error","message":"Resend: erro ao enviar e-mail","para":"sophiarsm85@gmail.com","timestamp":"2026-08-20 23:31:21"}
+{"email":"sophiarsm85@gmail.com","id":7,"level":"info","message":"Novo usuario registrado (aguardando verificacao)","timestamp":"2026-08-20 23:31:21"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-20 23:39:55"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-20 23:39:55"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-20 23:40:07"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-20 23:40:07"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-20 23:41:54"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-20 23:41:54"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-20 23:41:58"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-20 23:41:58"}
+{"assunto":"Confirme seu e-mail - CidadeAtiva","id":"c8f1b538-9f71-4862-aefd-397bcd9875e2","level":"info","message":"Resend: e-mail enviado","para":"sophiarsm85@gmail.com","timestamp":"2026-08-20 23:45:49"}
+{"email":"sophiarsm85@gmail.com","id":8,"level":"info","message":"Novo usuario registrado (aguardando verificacao)","timestamp":"2026-08-20 23:45:49"}
+{"assunto":"Confirme seu e-mail - CidadeAtiva","id":"9737fd2c-068f-4e07-be64-cd17e2bf00a5","level":"info","message":"Resend: e-mail enviado","para":"sophiarsm85@gmail.com","timestamp":"2026-08-20 23:48:42"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-20 23:50:31"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-20 23:50:31"}
+{"assunto":"Confirme seu e-mail - CidadeAtiva","id":"4af22de6-76e9-46c3-b926-b30b7364da72","level":"info","message":"Resend: e-mail enviado","para":"sophiarsm85@gmail.com","timestamp":"2026-08-20 23:50:56"}
+{"assunto":"Confirme seu e-mail - CidadeAtiva","erro":"You can only send testing emails to your own email address (sophiarsm85@gmail.com). To send emails to other recipients, please verify a domain at resend.com/domains, and change the `from` address to an email using this domain.","level":"error","message":"Resend: erro ao enviar e-mail","para":"sophiarsm8@gmail.com","timestamp":"2026-08-20 23:52:02"}
+{"email":"sophiarsm8@gmail.com","id":9,"level":"info","message":"Novo usuario registrado (aguardando verificacao)","timestamp":"2026-08-20 23:52:02"}
+{"id":8,"level":"info","message":"E-mail verificado","timestamp":"2026-08-20 23:54:44"}
+{"id":8,"level":"info","message":"E-mail verificado","timestamp":"2026-08-20 23:54:44"}
+{"id":8,"ip":"::1","level":"info","message":"Login realizado","timestamp":"2026-08-20 23:55:40"}
+{"id":1,"ip":"::1","level":"info","message":"Login realizado","timestamp":"2026-08-20 23:57:52"}
+{"id":1,"ip":"::1","level":"info","message":"Login realizado","timestamp":"2026-08-20 23:59:21"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-21 00:14:53"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-21 00:14:53"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-21 00:14:56"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-21 00:14:56"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-21 00:19:06"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-21 00:19:06"}
+{"level":"info","message":"Imagem processada","original":"gato.jpg","saida":"1787282482076-379544389.webp","timestamp":"2026-08-21 00:21:22"}
+{"id":21,"level":"info","message":"Ocorrência criada","timestamp":"2026-08-21 00:21:22","usuario_id":8}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-21 00:27:53"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-21 00:27:53"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-23 19:01:25"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-23 19:01:26"}
+{"id":1,"ip":"::1","level":"info","message":"Login realizado","timestamp":"2026-08-23 20:12:57"}
+{"admin":1,"id":21,"level":"info","message":"Status atualizado","novo_status":2,"timestamp":"2026-08-23 20:13:42"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-23 21:48:38"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-23 21:48:38"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-23 21:48:45"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-23 21:48:45"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-23 21:48:47"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-23 21:48:47"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-23 21:49:05"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-23 21:49:05"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-23 21:49:10"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-23 21:49:10"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-23 21:50:22"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-23 21:50:22"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-23 21:50:26"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-23 21:50:26"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-23 21:57:32"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-23 21:57:32"}
+{"id":10,"ip":"::1","level":"info","message":"Login realizado","timestamp":"2026-08-23 22:20:32"}
+{"executor":10,"id":6,"level":"info","message":"Ocorrência deletada (soft)","timestamp":"2026-08-23 22:22:26"}
+{"executor":10,"id":21,"level":"info","message":"Ocorrência deletada (soft)","timestamp":"2026-08-23 22:22:43"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-23 22:23:54"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-23 22:23:54"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-23 22:23:58"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-23 22:23:58"}
+{"id":1,"ip":"::1","level":"info","message":"Login realizado","timestamp":"2026-08-23 22:36:06"}
+{"id":1,"ip":"::1","level":"info","message":"Login realizado","timestamp":"2026-08-23 22:39:15"}
+{"id":10,"ip":"::1","level":"info","message":"Login realizado","timestamp":"2026-08-23 22:39:59"}
+{"admin":10,"id":1,"level":"info","message":"Chamado de exclusão criado","ocorrencia_id":17,"timestamp":"2026-08-23 22:40:25"}
+{"admin":1,"id":1,"level":"info","message":"Chamado de exclusão aprovado","ocorrencia_id":17,"timestamp":"2026-08-23 22:40:52"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-23 22:57:15"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-23 22:57:16"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-23 22:57:19"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-23 22:57:19"}
+{"erro":"coluna Ocorrencia.data_ocorrencia não existe","level":"error","message":"Erro ao listar ocorrências","timestamp":"2026-08-23 22:58:07"}
+{"erro":"coluna Ocorrencia.data_ocorrencia não existe","level":"error","message":"Erro ao listar ocorrências","timestamp":"2026-08-23 22:58:07"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-23 23:06:26"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-23 23:06:26"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-23 23:11:01"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-23 23:11:01"}
+{"level":"info","message":"Imagem processada","original":"download (7).jpg","saida":"1787537707696-714773512.webp","timestamp":"2026-08-23 23:15:07"}
+{"id":22,"level":"info","message":"Ocorrência criada","timestamp":"2026-08-23 23:15:07","usuario_id":1}
+{"admin":1,"id":22,"level":"info","message":"Status atualizado","novo_status":2,"timestamp":"2026-08-23 23:16:29"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-23 23:31:26"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-23 23:34:59"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-23 23:34:59"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-23 23:35:34"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-23 23:35:34"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-23 23:39:38"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-23 23:39:38"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-23 23:39:38"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-23 23:41:47"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-23 23:41:47"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-23 23:41:47"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-24 00:01:16"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-24 00:01:16"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-24 20:25:01"}
+{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-08-24 20:25:01"}
+{"id":10,"ip":"::1","level":"info","message":"Login realizado","timestamp":"2026-08-24 20:26:09"}
+{"admin":10,"id":2,"level":"info","message":"Chamado de exclusão criado","ocorrencia_id":10,"timestamp":"2026-08-24 20:27:42"}
+{"id":1,"ip":"::1","level":"info","message":"Login realizado","timestamp":"2026-08-24 20:28:08"}
+{"admin":1,"id":2,"level":"info","message":"Chamado de exclusão rejeitado","ocorrencia_id":10,"timestamp":"2026-08-24 20:28:29"}
+{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-08-24 21:27:33"}
+{"id":1,"ip":"::1","level":"info","message":"Login realizado","timestamp":"2026-08-24 22:14:49"}
+{"erro":"Cannot read properties of null (reading 'senha_hash')","level":"error","message":"Erro no login","timestamp":"2026-08-24 22:14:49"}
+{"assunto":"Confirme seu e-mail - CidadeAtiva","erro":"You can only send testing emails to your own email address (sophiarsm85@gmail.com). To send emails to other recipients, please verify a domain at resend.com/domains, and change the `from` address to an email using this domain.","level":"error","message":"Resend: erro ao enviar e-mail","para":"teste.manual.1787620524468@email.com","timestamp":"2026-08-24 22:15:25"}
+{"email":"teste.manual.1787620524468@email.com","id":11,"level":"info","message":"Novo usuario registrado (aguardando verificacao)","timestamp":"2026-08-24 22:15:25"}
+{"assunto":"Confirme seu e-mail - CidadeAtiva","erro":"You can only send testing emails to your own email address (sophiarsm85@gmail.com). To send emails to other recipients, please verify a domain at resend.com/domains, and change the `from` address to an email using this domain.","level":"error","message":"Resend: erro ao enviar e-mail","para":"verify.manual.1787620840847@email.com","timestamp":"2026-08-24 22:20:41"}
+{"email":"verify.manual.1787620840847@email.com","id":12,"level":"info","message":"Novo usuario registrado (aguardando verificacao)","timestamp":"2026-08-24 22:20:41"}
+{"id":12,"level":"info","message":"E-mail verificado","timestamp":"2026-08-24 22:20:41"}
+{"id":12,"ip":"::1","level":"info","message":"Login realizado","timestamp":"2026-08-24 22:20:42"}
+{"erro":"Cannot read properties of null (reading 'senha_hash')","level":"error","message":"Erro no login","timestamp":"2026-08-24 22:20:53"}
+{"erro":"Cannot read properties of null (reading 'senha_hash')","level":"error","message":"Erro no login","timestamp":"2026-08-24 22:20:53"}
+{"assunto":"Redefinicao de senha - CidadeAtiva","erro":"You can only send testing emails to your own email address (sophiarsm85@gmail.com). To send emails to other recipients, please verify a domain at resend.com/domains, and change the `from` address to an email using this domain.","level":"error","message":"Resend: erro ao enviar e-mail","para":"admin@cidadeativa.com","timestamp":"2026-08-24 22:20:53"}
+{"id":1,"level":"info","message":"Reset de senha solicitado","timestamp":"2026-08-24 22:20:53"}
+{"erro":"Cannot read properties of null (reading 'senha_hash')","level":"error","message":"Erro no login","timestamp":"2026-08-24 22:33:14"}

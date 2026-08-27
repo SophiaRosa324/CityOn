@@ -1,0 +1,177 @@
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import api from '../services/api';
+import MapaLocalizacao from '../components/MapaLocalizacao';
+
+export default function Registrar() {
+  const nav = useNavigate();
+
+  const [categorias, setCategorias] = useState([]);
+  const [bairros,    setBairros]    = useState([]);
+  const [form, setForm] = useState({
+    titulo: '', descricao: '', endereco: '',
+    categoria_id: '', bairro_id: '',
+    latitude: '', longitude: '',
+  });
+  const [files,    setFiles]    = useState([]);
+  const [previews, setPreviews] = useState([]);
+  const [erro,     setErro]     = useState('');
+  const [loading,  setLoading]  = useState(false);
+
+  useEffect(() => {
+    Promise.all([
+      api.get('/ocorrencias/categorias').catch(() => api.get('/admin/categorias')),
+      api.get('/ocorrencias/bairros').catch(() => api.get('/admin/bairros')),
+    ]).then(([catRes, bairroRes]) => {
+      setCategorias(catRes.data ?? []);
+      setBairros(bairroRes.data ?? []);
+    }).catch(() => {
+      setCategorias([]);
+      setBairros([]);
+    });
+  }, []);
+
+  const handle = (e) => setForm(p => ({ ...p, [e.target.name]: e.target.value }));
+
+  const handleLocalizacao = (lat, lng) => {
+    setForm(p => ({
+      ...p,
+      latitude:  lat ? String(lat) : '',
+      longitude: lng ? String(lng) : '',
+    }));
+  };
+
+  const handleFiles = (e) => {
+    const sel = Array.from(e.target.files);
+    setFiles(sel);
+    setPreviews(sel.map(f => URL.createObjectURL(f)));
+  };
+
+  const removerFoto = (idx) => {
+    setFiles(f => f.filter((_, i) => i !== idx));
+    setPreviews(p => p.filter((_, i) => i !== idx));
+  };
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setErro('');
+    if (!form.titulo.trim() || !form.categoria_id)
+      return setErro('Titulo e categoria sao obrigatorios.');
+    if (form.titulo.trim().length < 5)
+      return setErro('Titulo deve ter pelo menos 5 caracteres.');
+
+    setLoading(true);
+    try {
+      const fd = new FormData();
+      Object.entries(form).forEach(([k, v]) => { if (v) fd.append(k, v); });
+      files.forEach(f => fd.append('imagens', f));
+      await api.post('/ocorrencias', fd, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      nav('/perfil');
+    } catch (e) {
+      setErro(e.response?.data?.erro ?? 'Erro ao enviar. Tente novamente.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const Spinner = () => (
+    <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
+      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
+      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+    </svg>
+  );
+
+  return (
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10">
+      <h1 className="text-2xl font-bold text-slate-900 mb-1">Reportar problema</h1>
+      <p className="text-sm text-slate-500 mb-8">
+        Preencha os dados para registrar uma ocorrência urbana.
+      </p>
+
+      {erro && (
+        <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl mb-6">
+          {erro}
+        </div>
+      )}
+
+      <form onSubmit={submit} className="space-y-6">
+
+        {/* Foto */}
+        <div className="card">
+          <h2 className="font-semibold text-slate-800 mb-3">Foto do problema</h2>
+          <label className="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 rounded-xl p-6 cursor-pointer hover:border-brand transition-colors bg-slate-50">
+            <i className="fa-solid fa-folder-open text-3xl text-slate-400 mb-2" />
+            <span className="text-sm text-slate-600 font-medium">Clique para selecionar imagens</span>
+            <span className="text-xs text-slate-400 mt-1">JPEG, PNG ou WebP · max 5MB · ate 5 fotos</span>
+            <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={handleFiles} className="hidden" />
+          </label>
+          {previews.length > 0 && (
+            <div className="mt-3 flex gap-2 flex-wrap">
+              {previews.map((src, i) => (
+                <div key={i} className="relative group">
+                  <img src={src} alt="" className="w-20 h-20 object-cover rounded-lg border-2 border-slate-200" />
+                  <button type="button" onClick={() => removerFoto(i)}
+                    className="absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full bg-slate-900 text-white text-xs shadow-md hover:bg-red-600 transition-colors"
+                    aria-label={`Remover imagem ${i + 1}`}>
+                    <i className="fa-solid fa-xmark" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Detalhes */}
+        <div className="card space-y-4">
+          <h2 className="font-semibold text-slate-800">Detalhes</h2>
+          <div>
+            <label className="label">Título *</label>
+            <input className="input" name="titulo" value={form.titulo} onChange={handle}
+              required minLength={5} maxLength={200}
+              placeholder="Ex: Buraco na Rua XV de Novembro" />
+            <p className="text-xs text-slate-400 mt-1">{form.titulo.length}/200</p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="label">Categoria *</label>
+              <select className="input" name="categoria_id" value={form.categoria_id} onChange={handle} required>
+                <option value="">Selecione...</option>
+                {categorias.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="label">Bairro</label>
+              <select className="input" name="bairro_id" value={form.bairro_id} onChange={handle}>
+                <option value="">Selecione...</option>
+                {bairros.map(b => <option key={b.id} value={b.id}>{b.nome}</option>)}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label className="label">Descrição</label>
+            <textarea className="input resize-none" name="descricao" rows={3}
+              value={form.descricao} onChange={handle} maxLength={2000}
+              placeholder="Descreva o problema com mais detalhes..." />
+          </div>
+          <div>
+            <label className="label">Endereço / referencia</label>
+            <input className="input" name="endereco" value={form.endereco} onChange={handle}
+              placeholder="Rua, numero, ponto de referencia..." maxLength={300} />
+          </div>
+        </div>
+
+        {/* Localizacao */}
+        <div className="card">
+          <h2 className="font-semibold text-slate-800 mb-4">Localização no mapa</h2>
+          <MapaLocalizacao onChange={handleLocalizacao} altura="380px" />
+        </div>
+
+        <button type="submit" className="btn-primary w-full py-3 text-base" disabled={loading}>
+          {loading ? <span className="flex items-center justify-center gap-2"><Spinner /> Enviando...</span> : 'Registrar ocorrencia'}
+        </button>
+      </form>
+    </div>
+  );
+}
