@@ -258,7 +258,7 @@ export default function MapaLocalizacao({ onChange, altura = '380px' }) {
   }, [coordenadas]);
 
   const estiloStatus = {
-    ok:   'bg-green-50 text-green-700 border-green-200',
+    ok:   'bg-emerald-50 text-emerald-700 border-emerald-200',
     erro: 'bg-red-50 text-red-700 border-red-200',
     info: 'bg-blue-50 text-blue-700 border-blue-200',
   };
@@ -281,9 +281,9 @@ export default function MapaLocalizacao({ onChange, altura = '380px' }) {
           className={`flex items-center gap-1.5 text-sm font-medium px-3 py-2 rounded-lg border transition-colors ${
             abaAtiva === 'geo'
               ? 'bg-brand text-white border-brand'
-              : 'bg-white text-gray-700 border-gray-300 hover:border-brand hover:text-brand'
+              : 'bg-white text-slate-700 border-slate-300 hover:border-brand hover:text-brand'
           } disabled:opacity-50`}>
-          {geo.estado === 'buscando' ? <Spinner /> : '📍'} Minha localização
+          {geo.estado === 'buscando' ? <Spinner /> : <i className="fa-solid fa-location-crosshairs" />} Minha localização
         </button>
 
         <button type="button"
@@ -291,7 +291,7 @@ export default function MapaLocalizacao({ onChange, altura = '380px' }) {
           className={`flex items-center gap-1.5 text-sm font-medium px-3 py-2 rounded-lg border transition-colors ${
             abaAtiva === 'busca'
               ? 'bg-brand text-white border-brand'
-              : 'bg-white text-gray-700 border-gray-300 hover:border-brand hover:text-brand'
+              : 'bg-white text-slate-700 border-slate-300 hover:border-brand hover:text-brand'
           }`}>
           <i className="fa-solid fa-magnifying-glass" /> Buscar endereço
         </button>
@@ -301,12 +301,12 @@ export default function MapaLocalizacao({ onChange, altura = '380px' }) {
           className={`flex items-center gap-1.5 text-sm font-medium px-3 py-2 rounded-lg border transition-colors ${
             abaAtiva === 'manual'
               ? 'bg-brand text-white border-brand'
-              : 'bg-white text-gray-700 border-gray-300 hover:border-brand hover:text-brand'
+              : 'bg-white text-slate-700 border-slate-300 hover:border-brand hover:text-brand'
           }`}>
           <i className={`fa-solid ${painelManualAberto && abaAtiva === 'manual' ? 'fa-chevron-up' : 'fa-chevron-down'}`} /> Coordenadas
         </button>
 
-        <div className="flex-1" />
+        <div className="flex-1" /> 
 
         {coordenadas && (
           <button type="button" onClick={centralizar}
@@ -345,8 +345,8 @@ export default function MapaLocalizacao({ onChange, altura = '380px' }) {
 
       {/* Coordenadas manuais */}
       {abaAtiva === 'manual' && painelManualAberto && (
-        <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-3">
-          <p className="text-xs text-gray-500 font-medium">Inserir coordenadas manualmente</p>
+        <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+          <p className="text-xs text-slate-500 font-medium">Inserir coordenadas manualmente</p>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="label">Latitude</label>
@@ -383,17 +383,18 @@ export default function MapaLocalizacao({ onChange, altura = '380px' }) {
       <div
         ref={containerRef}
         style={{ height: altura, width: '100%', zIndex: 0 }}
-        className="rounded-xl overflow-hidden border border-gray-200"
+        className="rounded-xl overflow-hidden border border-slate-200"
       />
 
       {/* Coordenadas selecionadas */}
       {coordenadas ? (
-        <p className="text-xs text-green-700 font-medium">
+        <p className="text-xs text-emerald-700 font-medium flex items-center gap-1.5">
+          <i className="fa-solid fa-circle-check" />
           ✓ Ponto marcado: {coordenadas.lat}, {coordenadas.lng}
-          <span className="text-gray-400 font-normal ml-1">· Arraste o pin para ajustar</span>
+          <span className="text-slate-400 font-normal ml-1">· Arraste o pin para ajustar</span>
         </p>
       ) : (
-        <p className="text-xs text-gray-400">
+        <p className="text-xs text-slate-400">
           Clique no mapa para marcar o local do problema.
         </p>
       )}

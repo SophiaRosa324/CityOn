@@ -17,11 +17,11 @@ const MOCK = {
   stats: { total: 124, pendentes: 38, urgentes: 12, analise: 27, resolvidos: 47, usuarios: 89 },
   graficos: {
     porCategoria: [
-      { categoria: { nome: 'Buraco na Via',       icone: '🕳️' }, dataValues: { total: 45 } },
-      { categoria: { nome: 'Lixo Acumulado',       icone: '🗑️' }, dataValues: { total: 32 } },
-      { categoria: { nome: 'Iluminação Pública',   icone: '💡' }, dataValues: { total: 20 } },
-      { categoria: { nome: 'Enchente/Alagamento',  icone: '🌊' }, dataValues: { total: 18 } },
-      { categoria: { nome: 'Vandalismo',            icone: '🔨' }, dataValues: { total:  9 } },
+      { categoria: { nome: 'Buraco na Via',       icone: '\uf06c' }, dataValues: { total: 45 } },
+      { categoria: { nome: 'Lixo Acumulado',      icone: '\uf2ed' }, dataValues: { total: 32 } },
+      { categoria: { nome: 'Iluminação Pública',  icone: '\uf0eb' }, dataValues: { total: 20 } },
+      { categoria: { nome: 'Enchente/Alagamento', icone: '\uf773' }, dataValues: { total: 18 } },
+      { categoria: { nome: 'Vandalismo',          icone: '\uf6e3' }, dataValues: { total:  9 } },
     ],
     porStatus: [
       { status: { nome: 'Pendente',    cor: '#D97706' }, dataValues: { total: 38 } },
@@ -61,6 +61,41 @@ const optBase = (extra = {}) => ({
   ...extra,
 });
 
+const fontAwesomePlugin = {
+  id: 'fontAwesomeCategoryIcons',
+
+  afterDraw(chart) {
+    const { ctx, scales } = chart;
+    const xAxis = scales.x;
+
+    if (!xAxis) return;
+
+    const icons = [
+      '\uf018', // Buraco na Via - road
+      '\uf2ed', // Lixo Acumulado - trash-can
+      '\uf0eb', // Iluminação Pública - lightbulb
+      '\uf773', // Enchente/Alagamento - water
+      '\uf6e3', // Vandalismo - hammer
+    ];
+
+    icons.forEach((icon, index) => {
+      const x = xAxis.getPixelForTick(index);
+      const y = xAxis.bottom + 20;
+
+      ctx.save();
+
+      ctx.font = '900 14px "Font Awesome 6 Free"';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#475569';
+
+      ctx.fillText(icon, x, y);
+
+      ctx.restore();
+    });
+  },
+};
+
 export default function Dashboard() {
   const [stats,      setStats]      = useState(null);
   const [graficos,   setGraficos]   = useState(null);
@@ -91,7 +126,7 @@ export default function Dashboard() {
 
   // Dataset: barras por categoria
   const barCat = {
-    labels: graficos.porCategoria.map(i => `${i.categoria?.icone ?? ''} ${i.categoria?.nome ?? ''}`),
+    labels: graficos.porCategoria.map(i => i.categoria?.nome ?? ''),
     datasets: [{
       label: 'Ocorrências',
       data: graficos.porCategoria.map(getTotal),
@@ -201,12 +236,24 @@ export default function Dashboard() {
         <div className="card">
           <h3 className="font-semibold text-slate-800 mb-4">Ocorrências por tipo</h3>
           <div className="h-56">
-            <Bar data={barCat} options={optBase({
-              scales: {
-                x: { grid: { display: false }, ticks: { font: { size: 11 } } },
-                y: { grid: { color: '#F3F4F6' }, beginAtZero: true },
+          <Bar data={barCat} plugins={[fontAwesomePlugin]} options={optBase({
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: {
+                  font: {
+                    family: 'Font Awesome 6 Free, sans-serif',
+                    size: 11,
+                    weight: '900',
+                  },
+                },
               },
-            })} />
+              y: {
+                grid: { color: '#F3F4F6' },
+                beginAtZero: true,
+              },
+            },
+          })} />
           </div>
         </div>
         <div className="card">
@@ -276,7 +323,7 @@ export default function Dashboard() {
             <span className="text-red-500 ml-2">■</span> &lt;40%
           </p>
           <div className="h-52">
-            <Bar data={taxaData} options={optBase({
+            <Bar data={barCat} plugins={[fontAwesomePlugin]} options={optBase({
               scales: {
                 x: { grid: { display: false }, ticks: { font: { size: 11 } } },
                 y: { grid: { color: '#F3F4F6' }, beginAtZero: true, max: 100,

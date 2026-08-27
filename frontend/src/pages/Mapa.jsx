@@ -6,7 +6,7 @@ import StatusBadge from '../components/StatusBadge';
 
 const TABS = [
   { label: 'Todos',       value: '' },
-  { label: <><i className="fa-solid fa-hourglass-half mr-1.5" />Pendente</>,   value: '1' },{ label: '⏳ Pendente',  value: '1' },
+  { label: <><i className="fa-solid fa-hourglass-half mr-1.5" />Pendente</>,   value: '1' },
   { label: <><i className="fa-solid fa-triangle-exclamation mr-1.5" />Urgente</>, value: '2' },
   { label: <><i className="fa-solid fa-magnifying-glass mr-1.5" />Em Análise</>, value: '3' },
   { label: <><i className="fa-solid fa-circle-check mr-1.5" />Resolvido</>, value: '4' },

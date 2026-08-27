@@ -27,7 +27,7 @@ export default function Navbar() {
       to={to}
       onClick={() => setOpen(false)}
       className={`text-sm font-medium transition-colors ${
-        pathname === to ? 'text-brand' : 'text-gray-600 hover:text-brand dark:text-slate-300 dark:hover:text-brand'
+        pathname === to ? 'text-brand' : 'text-slate-600 hover:text-brand dark:text-slate-300 dark:hover:text-brand'
       }`}
     >
       {label}
@@ -35,11 +35,11 @@ export default function Navbar() {
   );
 
   return (
-    <nav className="bg-white border-b border-gray-200 sticky top-0 z-50 dark:bg-slate-900 dark:border-slate-700">
+    <nav className="bg-white border-b border-slate-200 sticky top-0 z-50 dark:bg-slate-900 dark:border-slate-700">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
         {/* Logo */}
         <Link to="/" className="flex items-center gap-2 font-extrabold text-brand text-xl">
-          🏙️ CidadeAtiva
+          CidadeAtiva
         </Link>
 
         {/* Desktop links */}
@@ -59,13 +59,13 @@ export default function Navbar() {
             aria-label={isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
             title={isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
           >
-            {isDark ? '☀️' : '🌙'}
+            <i className={`fa-solid ${isDark ? 'fa-sun' : 'fa-moon'}`} />
           </button>
           {isLogged ? (
             <>
               <Link to="/registrar"
-                className="btn-primary text-sm py-1.5">
-                + Reportar
+                className="btn-primary text-sm py-1.5 flex items-center gap-1.5">
+                <i className="fa-solid fa-plus" /> Reportar
               </Link>
               <Link to="/perfil"
                 className="w-8 h-8 rounded-full bg-brand text-white flex items-center justify-center text-sm font-bold uppercase"
@@ -73,7 +73,7 @@ export default function Navbar() {
                 {user?.nome?.[0]}
               </Link>
               <button onClick={handleLogout}
-                className="text-sm text-gray-500 hover:text-red-600 transition-colors dark:text-slate-300 dark:hover:text-red-400">
+                className="text-sm text-slate-500 hover:text-red-600 transition-colors dark:text-slate-300 dark:hover:text-red-400">
                 Sair
               </button>
             </>
@@ -94,9 +94,9 @@ export default function Navbar() {
             aria-label={isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
             title={isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
           >
-            {isDark ? '☀️' : '🌙'}
+            <i className={`fa-solid ${isDark ? 'fa-sun' : 'fa-moon'}`} />
           </button>
-          <button onClick={() => setOpen(!open)} className="p-2 text-gray-600 text-xl dark:text-slate-200">
+          <button onClick={() => setOpen(!open)} className="p-2 text-slate-600 text-xl dark:text-slate-200">
             {open ? '✕' : '☰'}
           </button>
         </div>
@@ -104,14 +104,14 @@ export default function Navbar() {
 
       {/* Mobile menu */}
       {open && (
-        <div className="md:hidden bg-white border-t border-gray-100 px-4 py-4 flex flex-col gap-4 dark:bg-slate-900 dark:border-slate-700">
+        <div className="md:hidden bg-white border-t border-slate-100 px-4 py-4 flex flex-col gap-4 dark:bg-slate-900 dark:border-slate-700">
           {link('/', 'Início')}
           {link('/mapa', 'Mapa')}
           {link('/dashboard', 'Dashboard')}
           {isAdmin && link('/admin', 'Admin')}
           {isLogged ? (
             <>
-              {link('/registrar', '+ Reportar')}
+              {link('/registrar', <><i className="fa-solid fa-plus mr-1.5" />Reportar</>)}
               {link('/perfil', 'Meu Perfil')}
               <button onClick={handleLogout}
                 className="text-sm text-left text-red-600 font-medium">
