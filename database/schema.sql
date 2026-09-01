@@ -232,7 +232,7 @@ END;
 $$;
 
 -- ============================================================
--- MIGRACAO v3 — verificacao de email e reset de senha
+-- MIGRACAO v2 — verificacao de email e reset de senha
 -- ============================================================
 
 ALTER TABLE "Usuarios"
@@ -245,3 +245,39 @@ ALTER TABLE "Usuarios"
 -- Indice para busca rapida por token
 CREATE INDEX IF NOT EXISTS idx_usuarios_token_verificacao ON "Usuarios"(token_verificacao);
 CREATE INDEX IF NOT EXISTS idx_usuarios_token_reset       ON "Usuarios"(token_reset_senha);
+
+-- ============================================================
+-- MIGRACAO v3 — Adiciona coluna data_ocorrencia em Ocorrencias
+-- ============================================================
+
+SET client_encoding = 'UTF8';
+
+-- Adiciona coluna data_ocorrencia com valor default NOW() para não quebrar consultas
+ALTER TABLE "Ocorrencias"
+  ADD COLUMN IF NOT EXISTS data_ocorrencia TIMESTAMPTZ NOT NULL DEFAULT now();
+
+-- Garante que linhas existentes recebam um valor (caso o DB antigo não preencha automaticamente)
+UPDATE "Ocorrencias"
+SET data_ocorrencia = now()
+WHERE data_ocorrencia IS NULL;
+
+-- Confirma o resultado
+DO $$
+DECLARE
+  col_exists INT;
+  total_rows INT;
+BEGIN
+  SELECT COUNT(*) INTO col_exists
+  FROM information_schema.columns
+  WHERE table_name = 'Ocorrencias'
+    AND column_name = 'data_ocorrencia';
+
+  SELECT COUNT(*) INTO total_rows FROM "Ocorrencias";
+
+  IF col_exists = 1 THEN
+    RAISE NOTICE '==> OK: coluna data_ocorrencia presente. Linhas na tabela: %', total_rows;
+  ELSE
+    RAISE WARNING '==> ERRO: coluna data_ocorrencia NAO encontrada.';
+  END IF;
+END;
+$$;
