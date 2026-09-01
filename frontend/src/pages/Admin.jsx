@@ -1,4 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import * as XLSX from 'xlsx';
 import api from '../services/api';
 import StatusBadge from '../components/StatusBadge';
 import StatCard from '../components/StatCard';
@@ -28,6 +31,7 @@ export default function Admin() {
   const [statusFiltro,  setStatusFiltro]  = useState('');
   const [incDeletadas,  setIncDeletadas]  = useState(false);
   const [loadingOc,     setLoadingOc]     = useState(true);
+  const [exportando,    setExportando]    = useState(false);
 
   // Modal de status
   const [modalStatus,   setModalStatus]   = useState(null);
@@ -105,6 +109,75 @@ export default function Admin() {
       .catch(() => setChamadosExclusao([]))
       .finally(() => setLoadingChamados(false));
   }, [aba, isSuperAdmin]);
+
+  const exportarOcorrencias = useCallback(async (tipo) => {
+    try {
+      setExportando(true);
+      const params = new URLSearchParams({ page: 1, limit: 5000 });
+      if (q) params.set('q', q);
+      if (statusFiltro) params.set('status_id', statusFiltro);
+      if (incDeletadas) params.set('incluir_deletadas', 'true');
+
+      const { data } = await api.get(`/admin/ocorrencias?${params}`);
+      const lista = data.dados ?? [];
+
+      if (!lista.length) {
+        alert('Não há ocorrências para exportar com os filtros atuais.');
+        return;
+      }
+
+      const linhas = lista.map(o => ({
+        ID: o.id,
+        Título: o.titulo || '',
+        Categoria: o.categoria?.nome || '',
+        Bairro: o.bairro?.nome || '',
+        Usuário: o.usuario?.nome || '',
+        Status: o.status?.nome || '',
+        Endereço: o.endereco || '',
+        'Data de criação': new Date(o.criado_em).toLocaleDateString('pt-BR'),
+        Deletada: o.deletado_em ? 'Sim' : 'Não',
+      }));
+
+      if (tipo === 'excel') {
+        const planilha = XLSX.utils.json_to_sheet(linhas);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, planilha, 'Ocorrências');
+        XLSX.writeFile(workbook, `ocorrencias-${new Date().toISOString().slice(0, 10)}.xlsx`);
+        return;
+      }
+
+      const doc = new jsPDF({ orientation: 'landscape' });
+      doc.setFontSize(16);
+      doc.text('CidadeAtiva - Ocorrências', 14, 18);
+      doc.setFontSize(10);
+      doc.text(`Total exportado: ${linhas.length} registros`, 14, 26);
+
+      autoTable(doc, {
+        startY: 32,
+        head: [['ID', 'Título', 'Categoria', 'Bairro', 'Usuário', 'Status', 'Data de criação']],
+        body: linhas.map(linha => [
+          linha.ID,
+          linha.Título,
+          linha.Categoria,
+          linha.Bairro,
+          linha.Usuário,
+          linha.Status,
+          linha['Data de criação'],
+        ]),
+        styles: { fontSize: 7 },
+        headStyles: { fillColor: [37, 99, 235], textColor: 255 },
+        alternateRowStyles: { fillColor: [248, 250, 252] },
+        margin: { left: 12, right: 12 },
+      });
+
+      doc.save(`ocorrencias-${new Date().toISOString().slice(0, 10)}.pdf`);
+    } catch (error) {
+      console.error('Erro ao exportar ocorrências:', error);
+      alert(error.response?.data?.erro || 'Erro ao exportar os dados.');
+    } finally {
+      setExportando(false);
+    }
+  }, [incDeletadas, q, statusFiltro]);
 
   // ── Ações de ocorrências ──
   const abrirModalStatus = (o) => {
@@ -269,10 +342,10 @@ export default function Admin() {
       {aba === 'ocorrencias' && (
         <>
           <div className="card mb-4">
-            <div className="flex flex-col sm:flex-row gap-3">
+            <div className="flex flex-col lg:flex-row gap-3 lg:items-center">
               <input className="input flex-1" placeholder="Buscar por título ou endereço…"
                 value={q} onChange={e => { setQ(e.target.value); setPageOc(1); }} />
-              <select className="input w-full sm:w-48"
+              <select className="input w-full lg:w-48"
                 value={statusFiltro} onChange={e => { setStatusFiltro(e.target.value); setPageOc(1); }}>
                 <option value="">Todos os status</option>
                 {STATUS_LIST.map(s => <option key={s.id} value={s.id}>{s.nome}</option>)}
@@ -283,6 +356,26 @@ export default function Admin() {
                   className="rounded" />
                 Incluir deletadas
               </label>
+              <div className="flex items-center gap-2 ml-auto">
+                <button
+                  type="button"
+                  onClick={() => exportarOcorrencias('excel')}
+                  disabled={exportando}
+                  className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
+                >
+                  <i className="fa-solid fa-file-excel" />
+                  {exportando ? 'Exportando…' : 'Excel'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => exportarOcorrencias('pdf')}
+                  disabled={exportando}
+                  className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 disabled:opacity-50"
+                >
+                  <i className="fa-solid fa-file-pdf" />
+                  PDF
+                </button>
+              </div>
             </div>
           </div>
 
