@@ -1,7 +1,7 @@
 {
-  "name": "cidadeativa-backend",
+  "name": "cityon-backend",
   "version": "2.0.0",
-  "description": "API REST – CidadeAtiva",
+  "description": "API REST – CityOn",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

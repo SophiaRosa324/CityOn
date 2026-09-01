@@ -8,7 +8,16 @@ export default function Navbar() {
   const { user, logout, isAdmin, isLogged } = useAuth();
   const [open, setOpen] = useState(false);
   const [isDark, setIsDark] = useState(() => {
-    const savedTheme = localStorage.getItem('cidadeativa-theme');
+    // Migrate from old localStorage key if new one doesn't exist
+    const newKey = 'cityon-theme';
+    const oldKey = 'cidadeativa-theme';
+    const savedTheme = localStorage.getItem(newKey) ?? localStorage.getItem(oldKey);
+    
+    if (savedTheme && !localStorage.getItem(newKey) && localStorage.getItem(oldKey)) {
+      localStorage.setItem(newKey, savedTheme);
+      localStorage.removeItem(oldKey);
+    }
+    
     if (savedTheme) return savedTheme === 'dark';
     return false;
   });
@@ -17,7 +26,7 @@ export default function Navbar() {
     const root = document.documentElement;
     root.classList.toggle('dark', isDark);
     root.dataset.theme = isDark ? 'dark' : 'light';
-    localStorage.setItem('cidadeativa-theme', isDark ? 'dark' : 'light');
+    localStorage.setItem('cityon-theme', isDark ? 'dark' : 'light');
   }, [isDark]);
 
   const handleLogout = () => { logout(); nav('/'); setOpen(false); };
@@ -39,7 +48,7 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
         {/* Logo */}
         <Link to="/" className="flex items-center gap-2 font-extrabold text-brand text-xl">
-          CidadeAtiva
+          CityOn
         </Link>
 
         {/* Desktop links */}

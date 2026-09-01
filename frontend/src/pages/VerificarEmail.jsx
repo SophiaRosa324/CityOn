@@ -52,7 +52,7 @@ export default function VerificarEmail() {
               E-mail verificado!
             </h2>
             <p className="text-gray-600 text-sm mb-6">
-              Sua conta está ativa. Você já está logado e pode comecar a usar o CidadeAtiva.
+              Sua conta está ativa. Você já está logado e pode comecar a usar o CityOn.
             </p>
             <Link to="/" className="btn-primary w-full block text-center">
               Ir para o início

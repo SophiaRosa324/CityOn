@@ -54,7 +54,7 @@ export default function App() {
             </Routes>
           </main>
           <footer className="bg-gray-900 text-gray-400 text-center py-4 text-xs dark:bg-slate-950 dark:text-slate-400">
-            © {new Date().getFullYear()} CidadeAtiva — Monitoramento colaborativo urbano
+            © {new Date().getFullYear()} CityOn — Monitoramento colaborativo urbano
           </footer>
         </div>
       </BrowserRouter>

@@ -8,7 +8,7 @@
  *
  * Variaveis de ambiente necessarias (.env do backend):
  *   RESEND_API_KEY   — chave da API do Resend (nunca no frontend)
- *   EMAIL_FROM       — ex: CidadeAtiva <noreply@seudominio.com>
+ *   EMAIL_FROM       — ex: CityOn <noreply@seudominio.com>
  *   FRONTEND_URL     — ex: http://localhost:5173
  *   NODE_ENV         — development | production
  */
@@ -21,7 +21,7 @@ const logger     = require('./logger');
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173';
-const EMAIL_FROM   = process.env.EMAIL_FROM   || 'CidadeAtiva <onboarding@resend.dev>';
+const EMAIL_FROM   = process.env.EMAIL_FROM   || 'CityOn <onboarding@resend.dev>';
 
 // ── Template HTML base ────────────────────────────────────────────────────────
 
@@ -46,7 +46,7 @@ function templateBase(titulo, corpo) {
             <td style="background:linear-gradient(135deg,#1D4ED8,#1E3A8A);
                         padding:32px;text-align:center;">
               <h1 style="margin:0;color:#FFFFFF;font-size:22px;font-weight:700;">
-                CidadeAtiva
+                CityOn
               </h1>
               <p style="margin:6px 0 0;color:#BFDBFE;font-size:13px;">
                 Monitoramento Colaborativo Urbano
@@ -69,7 +69,7 @@ function templateBase(titulo, corpo) {
                 Este e-mail foi enviado automaticamente. Nao responda a esta mensagem.
               </p>
               <p style="margin:6px 0 0;color:#94A3B8;font-size:12px;">
-                &copy; ${new Date().getFullYear()} CidadeAtiva. Todos os direitos reservados.
+                &copy; ${new Date().getFullYear()} CityOn. Todos os direitos reservados.
               </p>
             </td>
           </tr>
@@ -175,7 +175,7 @@ async function enviarVerificacaoEmail(destinatario, nome, token) {
       Bem-vindo, ${nome}!
     </h2>
     <p style="color:#475569;font-size:15px;line-height:1.6;margin:0 0 24px;">
-      Obrigado por se cadastrar no CidadeAtiva. Para ativar sua conta e comecar
+      Obrigado por se cadastrar no CityOn. Para ativar sua conta e comecar
       a reportar ocorrencias urbanas, confirme seu e-mail clicando no botao abaixo.
     </p>
     <div style="text-align:center;margin:32px 0;">
@@ -190,7 +190,7 @@ async function enviarVerificacaoEmail(destinatario, nome, token) {
       Se voce nao criou uma conta, ignore este e-mail.
     </p>`;
 
-  return enviar(destinatario, 'Confirme seu e-mail - CidadeAtiva', corpo);
+  return enviar(destinatario, 'Confirme seu e-mail - CityOn', corpo);
 }
 
 // ── E-mail de recuperacao de senha ───────────────────────────────────────────
@@ -222,7 +222,7 @@ async function enviarResetSenha(destinatario, nome, token) {
       sua senha permanece a mesma.
     </p>`;
 
-  return enviar(destinatario, 'Redefinicao de senha - CidadeAtiva', corpo);
+  return enviar(destinatario, 'Redefinicao de senha - CityOn', corpo);
 }
 
 // ── E-mail de confirmacao de senha alterada ───────────────────────────────────
@@ -253,7 +253,7 @@ async function enviarConfirmacaoSenhaAlterada(destinatario, nome) {
       </a>
     </div>`;
 
-  return enviar(destinatario, 'Sua senha foi alterada - CidadeAtiva', corpo);
+  return enviar(destinatario, 'Sua senha foi alterada - CityOn', corpo);
 }
 
 module.exports = {

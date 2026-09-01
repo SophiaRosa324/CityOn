@@ -1,4 +1,4 @@
-# 🏙️ CidadeAtiva — Plataforma de Monitoramento Urbano
+# 🏙️ CityOn — Plataforma de Monitoramento Urbano
 
 Sistema colaborativo para reporte e acompanhamento de problemas urbanos (buracos, lixo, enchentes, iluminação, vandalismo).
 
@@ -67,7 +67,7 @@ npm run dev
 | `JWT_SECRET`         | —                       | **Obrigatório** — use algo longo e aleatório                               |
 | `JWT_EXPIRES_IN`     | `7d`                    | Expiração do token                                                        |
 | `RESEND_API_KEY`     | —                       | Chave da API do Resend (Mantenha apenas no backend)                      |
-| `EMAIL_FROM`         | `CidadeAtiva <onboarding@resend.dev>` | Endereço remetente usado nos e-mails (verifique o domínio em resend.com/domains em produção)
+| `EMAIL_FROM`         | `CityOn <onboarding@resend.dev>` | Endereço remetente usado nos e-mails (verifique o domínio em resend.com/domains em produção)
 | `FRONTEND_URL`       | `http://localhost:5173` | URL do frontend (usada nos links de verificação)                         |
 | `RESEND_TEST_EMAIL`  | —                       | (Opcional) e-mail de teste para reenviar mensagens quando a conta Resend estiver em modo teste |
 

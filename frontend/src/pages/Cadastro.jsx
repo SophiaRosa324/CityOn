@@ -106,7 +106,7 @@ export default function Cadastro() {
           <div className="text-center mb-6">
             <i className="fa-solid fa-city text-brand text-3xl" />
             <h1 className="text-2xl font-bold text-slate-900 mt-2">Criar conta</h1>
-            <p className="text-sm text-slate-500">Junte-se a comunidade CidadeAtiva</p>
+            <p className="text-sm text-slate-500">Junte-se a comunidade CityOn</p>
           </div>
 
           {erro && (

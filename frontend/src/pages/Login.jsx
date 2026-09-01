@@ -54,7 +54,7 @@ export default function Login() {
           <div className="text-center mb-6">
             <i className="fa-solid fa-city text-brand text-3xl" />
             <h1 className="text-2xl font-bold text-slate-900 mt-2">Entrar</h1>
-            <p className="text-sm text-slate-500">Acesse sua conta CidadeAtiva</p>
+            <p className="text-sm text-slate-500">Acesse sua conta CityOn</p>
           </div>
 
           {/* Erro generico */}
