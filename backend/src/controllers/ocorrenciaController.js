@@ -49,10 +49,25 @@ exports.listar = async (req, res) => {
           sin(radians(${Number(lat)})) * sin(radians(latitude::float)))) <= ${raio}`),
       ];
     }
-
-    const order = order_by === 'votos'
-      ? [['votos', 'DESC'], ['criado_em', 'DESC']]
-      : [['criado_em', 'DESC']];
+    
+      // Ordenar por status prioritário (Urgente > Em Analise > Pendente > Resolvido)
+      // depois por votos, depois por data de criação
+    let order;
+    if (order_by === 'votos') {
+      
+      order = [
+        [sequelize.literal(`CASE 
+          WHEN "Status"."nome" = 'Urgente' THEN 1
+          WHEN "Status"."nome" = 'Em Analise' THEN 2
+          WHEN "Status"."nome" = 'Pendente' THEN 3
+          ELSE 4
+        END`), 'ASC'],
+        ['votos', 'DESC'],
+        ['criado_em', 'DESC'],
+      ];
+    } else {
+      order = [['criado_em', 'DESC']];
+    }
 
     const offset = (Number(page) - 1) * Number(limit);
     const { count, rows } = await Ocorrencia.findAndCountAll({
