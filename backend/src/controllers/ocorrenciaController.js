@@ -224,7 +224,7 @@ exports.votar = async (req, res) => {
     await Voto.create({ usuario_id: req.usuario.id, ocorrencia_id: ocorrencia.id });
     await ocorrencia.increment('votos');
 
-    res.json({ votos: ocorrencia.votos + 1, ja_votou: true });
+    res.json({ votos: ocorrencia.votos, ja_votou: true });
   } catch (err) {
     logger.error('Erro ao registrar voto', { erro: err.message });
     res.status(500).json({ erro: err.message });
