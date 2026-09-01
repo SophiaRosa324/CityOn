@@ -20,10 +20,10 @@ cidadeativa/
 ### 1. Banco de dados (PostgreSQL)
 
 ```bash
-# Criar o banco (se ainda não existe)
-createdb cidadeativa
+# Criar o banco com encoding UTF-8 para aceitar acentos e caracteres especiais
+createdb --encoding=UTF8 cidadeativa
 # ou dentro do psql:
-# CREATE DATABASE cidadeativa;
+# CREATE DATABASE cidadeativa WITH ENCODING 'UTF8';
 
 # Rodar o schema
 psql -U postgres -d cidadeativa -f database/schema.sql
@@ -56,16 +56,24 @@ npm run dev
 
 #### Variáveis de ambiente (`.env`)
 
-| Variável        | Padrão                  | Descrição                  |
-|-----------------|-------------------------|----------------------------|
-| `PORT`          | `3001`                  | Porta da API               |
-| `DB_HOST`       | `localhost`             | Host MySQL                 |
-| `DB_PORT`       | `5432`                  | Porta MySQL                |
-| `DB_NAME`       | `cidadeativa`           | Nome do banco              |
-| `DB_USER`       | `postgres`                  | Usuário MySQL              |
-| `DB_PASS`       | —                       | **Obrigatório**            |
-| `JWT_SECRET`    | —                       | **Obrigatório** — use algo longo e aleatório |
-| `JWT_EXPIRES_IN`| `7d`                    | Expiração do token         |
+| Variável             | Padrão                  | Descrição                                                                 |
+|----------------------|-------------------------|---------------------------------------------------------------------------|
+| `PORT`               | `3001`                  | Porta da API                                                              |
+| `DB_HOST`            | `localhost`             | Host PostgreSQL                                                           |
+| `DB_PORT`            | `5432`                  | Porta PostgreSQL                                                          |
+| `DB_NAME`            | `cidadeativa`           | Nome do banco                                                             |
+| `DB_USER`            | `postgres`              | Usuário do banco                                                          |
+| `DB_PASS`            | —                       | **Obrigatório**                                                            |
+| `JWT_SECRET`         | —                       | **Obrigatório** — use algo longo e aleatório                               |
+| `JWT_EXPIRES_IN`     | `7d`                    | Expiração do token                                                        |
+| `RESEND_API_KEY`     | —                       | Chave da API do Resend (Mantenha apenas no backend)                      |
+| `EMAIL_FROM`         | `CidadeAtiva <onboarding@resend.dev>` | Endereço remetente usado nos e-mails (verifique o domínio em resend.com/domains em produção)
+| `FRONTEND_URL`       | `http://localhost:5173` | URL do frontend (usada nos links de verificação)                         |
+| `RESEND_TEST_EMAIL`  | —                       | (Opcional) e-mail de teste para reenviar mensagens quando a conta Resend estiver em modo teste |
+
+Notas:
+- Em ambiente de desenvolvimento, se a conta Resend estiver em modo teste, o serviço de e-mail tentará reenviar mensagens para `RESEND_TEST_EMAIL` (se configurado) e registrará o evento nos logs.
+- Para enviar e-mails para qualquer destinatário em produção, verifique o domínio no Resend (https://resend.com/domains) e use um `EMAIL_FROM` com esse domínio.
 
 ---
 

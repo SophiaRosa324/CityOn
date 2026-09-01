@@ -125,11 +125,43 @@ async function enviar(destinatario, assunto, corpoHtml) {
 
     return { ok: true, id: data?.id };
   } catch (err) {
+    // Detecta erro de validacao do Resend (conta em modo teste sem dominio verificado)
+    const msg = err?.message || (err?.error && err.error.message) || '';
     logger.error('Resend: excecao ao enviar e-mail', {
-      erro: err.message,
+      erro: msg,
       para: destinatario,
     });
-    return { ok: false, erro: err.message };
+
+    const isTestingRestriction = /You can only send testing emails|verify a domain/i.test(msg) || err?.status === 403;
+
+    // Fallback em desenvolvimento: reencaminha para um e-mail de teste configurado
+    const TEST_EMAIL = process.env.RESEND_TEST_EMAIL || process.env.DEV_EMAIL || null;
+    if (isTestingRestriction && TEST_EMAIL && process.env.NODE_ENV !== 'production') {
+      try {
+        logger.warn('Resend: conta em modo teste — reenviando para e-mail de teste configurado', {
+          original_para: destinatario,
+          teste_para: TEST_EMAIL,
+        });
+
+        const fallbackHtml = templateBase(assunto + ' (ENVIO DE TESTE)',
+          `<p><strong>Original destinatario:</strong> ${destinatario}</p>` + corpoHtml);
+
+        const { data: d2 } = await resend.emails.send({
+          from:    EMAIL_FROM,
+          to:      [TEST_EMAIL],
+          subject: assunto + ' (TEST)',
+          html:    fallbackHtml,
+        });
+
+        logger.info('Resend: e-mail de teste enviado', { para: TEST_EMAIL, id: d2?.id });
+        return { ok: false, erro: msg, testingSent: true, testingTo: TEST_EMAIL };
+      } catch (err2) {
+        logger.error('Resend: falha ao enviar e-mail de teste', { erro: err2?.message });
+        return { ok: false, erro: msg + ' | fallback_error: ' + (err2?.message || '') };
+      }
+    }
+
+    return { ok: false, erro: msg };
   }
 }
 

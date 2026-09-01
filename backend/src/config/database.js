@@ -10,6 +10,9 @@ const sequelize = new Sequelize(
     port: process.env.DB_PORT || 5432,
     dialect: 'postgres',
     logging: false,
+    dialectOptions: {
+      client_encoding: 'UTF8',
+    },
     pool: {
       max: 10,
       min: 0,
