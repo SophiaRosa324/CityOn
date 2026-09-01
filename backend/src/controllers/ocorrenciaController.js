@@ -256,17 +256,25 @@ exports.favoritar = async (req, res) => {
 // ── GET /api/ocorrencias/favoritos ──────────────────────────
 exports.favoritos = async (req, res) => {
   try {
+    // Carrega apenas os ids dos favoritos na ordem desejada
     const favs = await Favorito.findAll({
       where: { usuario_id: req.usuario.id },
-      include: [{ model: Ocorrencia, as: undefined,
-        where: NAO_DELETADO,
-        include: includeBase,
-      }],
+      attributes: ['ocorrencia_id', 'criado_em'],
       order: [['criado_em', 'DESC']],
     });
-    // Alguns retornos do Sequelize podem expor o registro incluído como `Ocorrencia` ou `ocorrencia`
-    const ocorrencias = favs.map(f => f.Ocorrencia || f.ocorrencia || (f.dataValues && (f.dataValues.Ocorrencia || f.dataValues.ocorrencia))).filter(Boolean);
-    res.json(ocorrencias);
+
+    const ids = favs.map(f => f.ocorrencia_id);
+    if (!ids.length) return res.json([]);
+
+    // Busca ocorrências correspondentes (mantendo o filtro de não-deletado)
+    const ocorrencias = await Ocorrencia.findAll({
+      where: { id: ids, ...NAO_DELETADO },
+      include: includeBase,
+    });
+
+    // Reordena ocorrências para seguir a ordem dos favoritos (criado_em DESC)
+    const ocorrenciasOrdenadas = ids.map(id => ocorrencias.find(o => o.id === id)).filter(Boolean);
+    res.json(ocorrenciasOrdenadas);
   } catch (err) {
     res.status(500).json({ erro: err.message });
   }
