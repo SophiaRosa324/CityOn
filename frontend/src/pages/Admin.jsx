@@ -148,7 +148,7 @@ export default function Admin() {
 
       const doc = new jsPDF({ orientation: 'landscape' });
       doc.setFontSize(16);
-      doc.text('CidadeAtiva - Ocorrências', 14, 18);
+      doc.text('CityOn - Ocorrências', 14, 18);
       doc.setFontSize(10);
       doc.text(`Total exportado: ${linhas.length} registros`, 14, 26);
 
