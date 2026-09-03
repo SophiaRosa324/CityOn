@@ -130,24 +130,4 @@
 {"id":1,"level":"info","message":"Reset de senha solicitado","timestamp":"2026-08-24 22:20:53"}
 {"erro":"Cannot read properties of null (reading 'senha_hash')","level":"error","message":"Erro no login","timestamp":"2026-08-24 22:33:14"}
 {"erro":"","level":"error","message":"Falha ao iniciar servidor","timestamp":"2026-08-27 13:28:56"}
-{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-09-01 15:23:14"}
-{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-09-01 15:23:15"}
-{"level":"info","message":"Imagem processada","original":"buraco.jpg","saida":"1788287269508-517719721.webp","timestamp":"2026-09-01 15:27:49"}
-{"id":2,"level":"info","message":"Ocorrência criada","timestamp":"2026-09-01 15:27:49","usuario_id":1}
-{"admin":1,"id":2,"level":"info","message":"Status atualizado","novo_status":4,"timestamp":"2026-09-01 15:28:49"}
-{"admin":1,"id":2,"level":"info","message":"Ocorrência editada pelo admin do sistema","timestamp":"2026-09-01 15:29:14"}
-{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-09-01 15:52:37"}
-{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-09-01 15:52:37"}
-{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-09-01 16:12:39"}
-{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-09-01 16:12:39"}
-{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-09-01 16:12:47"}
-{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-09-01 16:12:47"}
-{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-09-01 16:24:54"}
-{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-09-01 16:24:54"}
-{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-09-01 16:25:00"}
-{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-09-01 16:25:00"}
-{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-09-01 16:25:04"}
-{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-09-01 16:25:06"}
-{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-09-01 16:25:06"}
-{"level":"info","message":"Banco de dados conectado.","timestamp":"2026-09-01 16:25:31"}
-{"level":"info","message":"API rodando na porta 3001","timestamp":"2026-09-01 16:25:31"}
+{"erro":"","level":"error","message":"Falha ao iniciar servidor","timestamp":"2026-09-03 13:21:22"}
