@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider }  from './contexts/AuthContext';
 import Navbar            from './components/Navbar';
 import ProtectedRoute    from './components/ProtectedRoute';
+import Footer            from './components/Footer';
 
 import Home              from './pages/Home';
 import Login             from './pages/Login';
@@ -53,9 +54,7 @@ export default function App() {
               <Route path="*" element={<NotFound />} />
             </Routes>
           </main>
-          <footer className="bg-gray-900 text-gray-400 text-center py-4 text-xs dark:bg-slate-950 dark:text-slate-400">
-            © {new Date().getFullYear()} CidadeAtiva — Monitoramento colaborativo urbano
-          </footer>
+          <Footer />
         </div>
       </BrowserRouter>
     </AuthProvider>

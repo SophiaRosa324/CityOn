@@ -27,7 +27,7 @@ export default function Navbar() {
       to={to}
       onClick={() => setOpen(false)}
       className={`text-sm font-medium transition-colors ${
-        pathname === to ? 'text-brand' : 'text-slate-600 hover:text-brand dark:text-slate-300 dark:hover:text-brand'
+        pathname === to ? 'text-white' : 'text-blue-100 hover:text-white'
       }`}
     >
       {label}
@@ -35,11 +35,13 @@ export default function Navbar() {
   );
 
   return (
-    <nav className="bg-white border-b border-slate-200 sticky top-0 z-50 dark:bg-slate-900 dark:border-slate-700">
+    <nav className="bg-brand border-b border-blue-400/30 sticky top-0 z-50 shadow-lg shadow-blue-950/10 dark:border-blue-200/25">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
         {/* Logo */}
-        <Link to="/" className="flex items-center gap-2 font-extrabold text-brand text-xl">
-          CidadeAtiva
+        <Link to="/" className="flex items-center gap-2 font-extrabold text-white text-xl">
+        <span className="w-9 h-9 rounded-xl overflow-hidden flex items-center justify-center">
+          <img src="/logo.png" alt="" className="w-full h-full object-contain" />
+        </span>CityOn
         </Link>
 
         {/* Desktop links */}
@@ -55,7 +57,7 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => setIsDark(!isDark)}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-lg text-slate-700 transition-colors hover:border-brand hover:text-brand dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/10 text-lg text-white transition-colors hover:bg-white/20"
             aria-label={isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
             title={isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
           >
@@ -64,23 +66,23 @@ export default function Navbar() {
           {isLogged ? (
             <>
               <Link to="/registrar"
-                className="btn-primary text-sm py-1.5 flex items-center gap-1.5">
+                className="bg-white text-brand rounded-xl px-4 py-2 text-sm font-semibold hover:bg-blue-50 transition-colors flex items-center gap-1.5">
                 <i className="fa-solid fa-plus" /> Reportar
               </Link>
               <Link to="/perfil"
-                className="w-8 h-8 rounded-full bg-brand text-white flex items-center justify-center text-sm font-bold uppercase"
+                className="w-8 h-8 rounded-full bg-blue-950/30 text-white ring-1 ring-white/30 flex items-center justify-center text-sm font-bold uppercase"
                 title={user?.nome}>
                 {user?.nome?.[0]}
               </Link>
               <button onClick={handleLogout}
-                className="text-sm text-slate-500 hover:text-red-600 transition-colors dark:text-slate-300 dark:hover:text-red-400">
+                className="text-sm text-blue-100 hover:text-white transition-colors">
                 Sair
               </button>
             </>
           ) : (
             <>
-              {link('/login', 'Entrar')}
-              <Link to="/cadastro" className="btn-primary text-sm">Cadastrar</Link>
+              <Link to="/login" className="text-sm font-medium text-blue-100 hover:text-white">Entrar</Link>
+              <Link to="/cadastro" className="bg-white text-brand rounded-xl px-4 py-2 text-sm font-semibold hover:bg-blue-50 transition-colors">Cadastrar</Link>
             </>
           )}
         </div>
@@ -90,21 +92,21 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => setIsDark(!isDark)}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-lg text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/10 text-lg text-white"
             aria-label={isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
             title={isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
           >
             <i className={`fa-solid ${isDark ? 'fa-sun' : 'fa-moon'}`} />
           </button>
-          <button onClick={() => setOpen(!open)} className="p-2 text-slate-600 text-xl dark:text-slate-200">
-            {open ? '✕' : '☰'}
+          <button onClick={() => setOpen(!open)} className="p-2 text-white text-xl" aria-label="Abrir menu">
+            <i className={`fa-solid ${open ? 'fa-xmark' : 'fa-bars'}`} />
           </button>
         </div>
       </div>
 
       {/* Mobile menu */}
       {open && (
-        <div className="md:hidden bg-white border-t border-slate-100 px-4 py-4 flex flex-col gap-4 dark:bg-slate-900 dark:border-slate-700">
+       <div className="md:hidden bg-brand border-t border-white/15 px-4 py-4 flex flex-col gap-4">
           {link('/', 'Início')}
           {link('/mapa', 'Mapa')}
           {link('/dashboard', 'Dashboard')}
@@ -114,7 +116,7 @@ export default function Navbar() {
               {link('/registrar', <><i className="fa-solid fa-plus mr-1.5" />Reportar</>)}
               {link('/perfil', 'Meu Perfil')}
               <button onClick={handleLogout}
-                className="text-sm text-left text-red-600 font-medium">
+                className="text-sm text-left text-blue-100 font-medium">
                 Sair
               </button>
             </>

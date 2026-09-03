@@ -14,6 +14,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [emailNaoVerificado, setEmailNaoVerificado] = useState(false);
   const [reenvioOk, setReenvioOk] = useState(false);
+  const [mostrarSenha, setMostrarSenha] = useState(false);
 
   const handle = (e) => setForm(p => ({ ...p, [e.target.name]: e.target.value }));
 
@@ -46,14 +47,19 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4">
-      <div className="w-full max-w-md">
-        <div className="card">
+    <div className="min-h-[calc(100vh-64px)] grid lg:grid-cols-2 bg-slate-100 dark:bg-[#0b1730]">
+      <aside className="hidden lg:flex relative overflow-hidden bg-gradient-to-br from-[#244a9a] via-[#2e5bbe] to-[#5b82d6] dark:from-[#1d3f85] dark:via-[#2e5bbe] dark:to-[#6b91e0] p-12 text-white items-center">
+        <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-white/10" /><div className="absolute -bottom-20 -left-20 h-80 w-80 rounded-full bg-blue-300/15" />
+        <div className="relative max-w-md"><div className="flex items-center gap-3 text-2xl font-bold"><img src="/logo.png" alt="" className="h-10 w-10 rounded-lg object-contain" />CidadeAtiva</div><h1 className="mt-12 text-3xl xl:text-4xl font-display font-bold leading-tight">Sua cidade começa com a sua voz.</h1><p className="mt-5 text-lg leading-8 text-blue-100">Acompanhe melhorias e ajude a transformar os espaços que fazem parte da sua rotina.</p><i className="fa-solid fa-map-location-dot mt-12 block text-7xl text-white/80 animate-float" /></div>
+      </aside>
+      <div className="flex items-center justify-center px-4 py-10 sm:px-8">
+      <div className="w-full max-w-md animate-fade-up">
+      <div className="card border-slate-200 dark:border-slate-700 p-6 sm:p-8">
 
           {/* Logo */}
           <div className="text-center mb-6">
-            <i className="fa-solid fa-city text-brand text-3xl" />
-            <h1 className="text-2xl font-bold text-slate-900 mt-2">Entrar</h1>
+            <i className="fa-solid fa-city text-brand text-3xl lg:hidden" />
+            <h1 className="text-3xl font-bold text-slate-900 mt-2">Que bom ver você</h1>
             <p className="text-sm text-slate-500">Acesse sua conta CidadeAtiva</p>
           </div>
 
@@ -92,8 +98,8 @@ export default function Login() {
           <form onSubmit={submit} className="space-y-4">
             <div>
               <label className="label">E-mail</label>
-              <input
-                className="input"
+              <div className="relative"><i className="fa-solid fa-envelope absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-lg" /><input
+                className="input pl-11"
                 type="email"
                 name="email"
                 value={form.email}
@@ -101,7 +107,7 @@ export default function Login() {
                 required
                 autoComplete="email"
                 placeholder="seu@email.com"
-              />
+              /></div>
             </div>
             <div>
               <div className="flex items-center justify-between mb-1">
@@ -113,16 +119,16 @@ export default function Login() {
                   Esqueceu a senha?
                 </Link>
               </div>
-              <input
-                className="input"
-                type="password"
+              <div className="relative"><i className="fa-solid fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-lg" /><input
+                className="input pl-11 pr-12"
+                type={mostrarSenha ? 'text' : 'password'}
                 name="senha"
                 value={form.senha}
                 onChange={handle}
                 required
                 autoComplete="current-password"
                 placeholder="••••••••"
-              />
+              /><button type="button" onClick={() => setMostrarSenha(p => !p)} aria-label={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-brand text-lg"><i className={`fa-solid ${mostrarSenha ? 'fa-eye-slash' : 'fa-eye'}`} /></button></div>
             </div>
             <button className="btn-primary w-full py-2.5" disabled={loading}>
               {loading ? (
@@ -144,6 +150,7 @@ export default function Login() {
             </Link>
           </p>
         </div>
+      </div>
       </div>
     </div>
   );

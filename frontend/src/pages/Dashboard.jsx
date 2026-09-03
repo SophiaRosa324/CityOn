@@ -6,6 +6,7 @@ import {
 import { Bar, Pie, Line } from 'react-chartjs-2';
 import api from '../services/api';
 import StatCard from '../components/StatCard';
+import Reveal from '../components/Reveal';
 
 ChartJS.register(
   CategoryScale, LinearScale, BarElement, ArcElement,
@@ -223,12 +224,12 @@ export default function Dashboard() {
 
       {/* StatCards */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
-        <StatCard label="Total"       value={stats.total}      icon={<i className="fa-solid fa-clipboard-list" />} color="blue" />
-        <StatCard label="Pendentes"   value={stats.pendentes}  icon={<i className="fa-solid fa-hourglass-half" />} color="amber" />
-        <StatCard label="Urgentes"    value={stats.urgentes}   icon={<i className="fa-solid fa-triangle-exclamation" />} color="red" />
-        <StatCard label="Em Análise"  value={stats.analise}    icon={<i className="fa-solid fa-magnifying-glass" />} color="blue" />
-        <StatCard label="Resolvidos"  value={stats.resolvidos} icon={<i className="fa-solid fa-circle-check" />} color="emerald" />
-        <StatCard label="Cidadãos"    value={stats.usuarios}   icon={<i className="fa-solid fa-users" />} color="slate" />
+        <Reveal><StatCard label="Total" value={stats.total} icon={<i className="fa-solid fa-clipboard-list" />} color="blue" /></Reveal>
+        <Reveal delay={60}><StatCard label="Pendentes" value={stats.pendentes} icon={<i className="fa-solid fa-hourglass-half" />} color="amber" /></Reveal>
+        <Reveal delay={120}><StatCard label="Urgentes" value={stats.urgentes} icon={<i className="fa-solid fa-triangle-exclamation" />} color="red" /></Reveal>
+        <Reveal delay={180}><StatCard label="Em Análise" value={stats.analise} icon={<i className="fa-solid fa-magnifying-glass" />} color="blue" /></Reveal>
+        <Reveal delay={240}><StatCard label="Resolvidos" value={stats.resolvidos} icon={<i className="fa-solid fa-circle-check" />} color="emerald" /></Reveal>
+        <Reveal delay={300}><StatCard label="Cidadãos" value={stats.usuarios} icon={<i className="fa-solid fa-users" />} color="slate" /></Reveal>
       </div>
 
       {/* Linha 1: tipos + status */}

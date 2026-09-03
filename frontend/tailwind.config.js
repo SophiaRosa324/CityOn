@@ -13,6 +13,7 @@ export default {
       },
       fontFamily: {
         sans: ['Poppins', 'Inter', 'system-ui', 'sans-serif'],
+        display: ['Michroma', 'serif'],
       },
       boxShadow: {
         card:    '0 1px 2px 0 rgba(15, 23, 42, 0.06), 0 1px 3px 0 rgba(15, 23, 42, 0.08)',
@@ -21,6 +22,11 @@ export default {
       borderRadius: {
         xl: '0.75rem',
       },
+      keyframes: {
+        'fade-up': { '0%': { opacity: '0', transform: 'translateY(18px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } },
+        'float': { '0%, 100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-10px)' } },
+      },
+      animation: { 'fade-up': 'fade-up .55s ease-out both', 'float': 'float 4s ease-in-out infinite' },
     },
   },
   plugins: [],
