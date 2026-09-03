@@ -36,7 +36,7 @@ export default function Navbar() {
       to={to}
       onClick={() => setOpen(false)}
       className={`text-sm font-medium transition-colors ${
-        pathname === to ? 'text-brand' : 'text-slate-600 hover:text-brand dark:text-slate-300 dark:hover:text-brand'
+        pathname === to ? 'text-white' : 'text-blue-100 hover:text-white'
       }`}
     >
       {label}
@@ -44,10 +44,10 @@ export default function Navbar() {
   );
 
   return (
-    <nav className="bg-white border-b border-slate-200 sticky top-0 z-50 dark:bg-slate-900 dark:border-slate-700">
+    <nav className="bg-brand border-b border-brand-dark sticky top-0 z-50 dark:bg-brand-dm dark:border-brand-dm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
         {/* Logo */}
-        <Link to="/" className="flex items-center gap-2 font-extrabold text-brand text-xl">
+        <Link to="/" className="flex items-center gap-2 font-extrabold text-white text-xl">
           CityOn
         </Link>
 
@@ -82,7 +82,7 @@ export default function Navbar() {
                 {user?.nome?.[0]}
               </Link>
               <button onClick={handleLogout}
-                className="text-sm text-slate-500 hover:text-red-600 transition-colors dark:text-slate-300 dark:hover:text-red-400">
+                className="text-sm text-white hover:text-red-200 transition-colors">
                 Sair
               </button>
             </>
@@ -113,7 +113,7 @@ export default function Navbar() {
 
       {/* Mobile menu */}
       {open && (
-        <div className="md:hidden bg-white border-t border-slate-100 px-4 py-4 flex flex-col gap-4 dark:bg-slate-900 dark:border-slate-700">
+        <div className="md:hidden bg-brand border-t border-brand-dark px-4 py-4 flex flex-col gap-4 dark:bg-brand-dm dark:border-brand-dm">
           {link('/', 'Início')}
           {link('/mapa', 'Mapa')}
           {link('/dashboard', 'Dashboard')}

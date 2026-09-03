@@ -6,6 +6,7 @@ export default {
     extend: {
       colors: {
         brand:    { DEFAULT: '#1E40AF', light: '#2563EB', dark: '#172554' },
+        'brand-dm': '#2C6099',
         pendente:  '#D97706',
         urgente:   '#DC2626',
         analise:   '#2563EB',

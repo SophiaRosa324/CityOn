@@ -62,6 +62,7 @@ html.dark .bg-slate-50 { background-color: #0f172a !important; }
 html.dark .bg-slate-100 { background-color: #111827 !important; }
 html.dark .bg-gray-50 { background-color: #0f172a !important; }
 html.dark .bg-gray-100 { background-color: #111827 !important; }
+html.dark .text-brand { color: #60a5fa !important; }
 
 html.dark .text-slate-900 { color: #f8fafc !important; }
 html.dark .text-slate-800 { color: #e2e8f0 !important; }

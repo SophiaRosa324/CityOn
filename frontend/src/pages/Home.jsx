@@ -22,7 +22,7 @@ export default function Home() {
   return (
     <div>
       {/* Hero */}
-      <section className="bg-gradient-to-br from-brand to-brand-dark text-white py-20 px-4">
+      <section className="bg-gradient-to-br from-blue-800 via-brand to-blue-500 dark:from-brand-dm dark:via-brand-dm dark:to-brand-dm text-white py-20 px-4">
         <div className="max-w-4xl mx-auto text-center">
           <h1 className="text-4xl md:text-5xl font-extrabold mb-4 leading-tight">
             Sua voz transforma<br />a cidade
