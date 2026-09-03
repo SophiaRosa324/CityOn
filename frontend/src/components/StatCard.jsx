@@ -7,7 +7,7 @@ export default function StatCard({ label, value, color = 'blue', icon }) {
     gray:   'bg-slate-100   text-slate-600',
   };
   return (
-    <div className="card flex items-center gap-4">
+    <div className="card flex items-center gap-4 hover:-translate-y-1">
       {icon && (
         <span className={`text-2xl w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${colors[color]}`}>
           {icon}

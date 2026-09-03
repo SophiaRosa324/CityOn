@@ -3,11 +3,19 @@ import { Link } from 'react-router-dom';
 import api from '../services/api';
 import OcorrenciaCard from '../components/OcorrenciaCard';
 import StatCard from '../components/StatCard';
+import Reveal from '../components/Reveal';
+
+const SLIDES = [
+  { eyebrow: 'Participação cidadã', title: <>Sua voz transforma<br />a cidade</>, text: 'Reporte problemas urbanos, acompanhe o andamento e ajude a construir uma cidade melhor para todos.', icon: 'fa-city' },
+  { eyebrow: 'Acompanhe de perto', title: <>Informação que<br />gera mudança</>, text: 'Veja os registros da comunidade no mapa e acompanhe cada atualização.', icon: 'fa-map-location-dot' },
+  { eyebrow: 'Cidade em movimento', title: <>Pequenas ações,<br />grandes impactos</>, text: 'Uma plataforma simples para cuidar dos lugares que todos compartilham.', icon: 'fa-people-group' },
+];
 
 export default function Home() {
   const [recentes, setRecentes] = useState([]);
   const [stats, setStats]       = useState(null);
   const [loading, setLoading]   = useState(true);
+  const [slide, setSlide] = useState(0);
 
   useEffect(() => {
     Promise.all([
@@ -18,18 +26,20 @@ export default function Home() {
       if (sRes) setStats(sRes.data);
     }).finally(() => setLoading(false));
   }, []);
+  useEffect(() => { const timer = setInterval(() => setSlide(s => (s + 1) % SLIDES.length), 6000); return () => clearInterval(timer); }, []);
+
+  const current = SLIDES[slide];
 
   return (
     <div>
       {/* Hero */}
-      <section className="bg-gradient-to-br from-blue-800 via-brand to-blue-500 dark:from-brand-dm dark:via-brand-dm dark:to-brand-dm text-white py-20 px-4">
-        <div className="max-w-4xl mx-auto text-center">
-          <h1 className="text-4xl md:text-5xl font-extrabold mb-4 leading-tight">
-            Sua voz transforma<br />a cidade
-          </h1>
-          <p className="text-blue-50/90 text-lg mb-8 max-w-xl mx-auto">
-            Reporte problemas urbanos, acompanhe o andamento e ajude a construir uma cidade melhor para todos.
-          </p>
+      <section className="relative isolate overflow-hidden bg-brand text-white px-4 py-20 md:py-24">
+        <div className="absolute -right-20 -top-20 h-80 w-80 rounded-full bg-white/10" /><div className="absolute -bottom-32 -left-24 h-96 w-96 rounded-full bg-blue-300/15" />
+        <div className="max-w-5xl mx-auto text-center relative min-h-[270px] flex flex-col justify-center">
+          <p className="mb-3 text-sm font-semibold uppercase tracking-[.2em] text-blue-100">{current.eyebrow}</p>
+          <i className={`fa-solid ${current.icon} absolute right-4 top-8 hidden text-7xl text-white/15 md:block`} />
+          <h1 className="text-3xl md:text-5xl font-bold mb-5 leading-tight animate-fade-up">{current.title}</h1>
+          <p className="text-blue-50/90 text-lg mb-8 max-w-xl mx-auto animate-fade-up">{current.text}</p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Link to="/registrar" className="bg-white text-brand font-bold px-6 py-3 rounded-xl hover:bg-blue-50 transition-colors">
               + Reportar problema
@@ -38,6 +48,8 @@ export default function Home() {
               Ver no mapa
             </Link>
           </div>
+          <div className="mt-8 flex justify-center gap-2" aria-label="Navegação do banner">{SLIDES.map((item, index) => <button key={item.icon} onClick={() => setSlide(index)} aria-label={`Mostrar slide ${index + 1}`} className={`h-2 rounded-full transition-all ${slide === index ? 'w-7 bg-white' : 'w-2 bg-white/45 hover:bg-white/75'}`} />)}</div>
+          <button onClick={() => setSlide(s => (s + SLIDES.length - 1) % SLIDES.length)} aria-label="Slide anterior" className="absolute left-0 top-1/2 hidden -translate-y-1/2 rounded-full bg-white/10 p-3 text-lg hover:bg-white/20 sm:block"><i className="fa-solid fa-chevron-left" /></button><button onClick={() => setSlide(s => (s + 1) % SLIDES.length)} aria-label="Próximo slide" className="absolute right-0 top-1/2 hidden -translate-y-1/2 rounded-full bg-white/10 p-3 text-lg hover:bg-white/20 sm:block"><i className="fa-solid fa-chevron-right" /></button>
         </div>
       </section>
 
@@ -45,16 +57,13 @@ export default function Home() {
       {stats && (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 -mt-8">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <StatCard label="Total reportados"  value={stats.total}      icon={<i className="fa-solid fa-clipboard-list" />} color="blue" />
-            <StatCard label="Pendentes"          value={stats.pendentes}  icon={<i className="fa-solid fa-hourglass-half" />} color="yellow" />
-            <StatCard label="Urgentes"           value={stats.urgentes}   icon={<i className="fa-solid fa-triangle-exclamation" />} color="red" />
-            <StatCard label="Resolvidos"         value={stats.resolvidos} icon={<i className="fa-solid fa-circle-check" />} color="green" />
+            <Reveal><StatCard label="Total reportados" value={stats.total} icon={<i className="fa-solid fa-clipboard-list" />} color="blue" /></Reveal><Reveal delay={80}><StatCard label="Pendentes" value={stats.pendentes} icon={<i className="fa-solid fa-hourglass-half" />} color="yellow" /></Reveal><Reveal delay={160}><StatCard label="Urgentes" value={stats.urgentes} icon={<i className="fa-solid fa-triangle-exclamation" />} color="red" /></Reveal><Reveal delay={240}><StatCard label="Resolvidos" value={stats.resolvidos} icon={<i className="fa-solid fa-circle-check" />} color="green" /></Reveal>
           </div>
         </section>
       )}
 
       {/* Recentes */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
+      <Reveal className="max-w-7xl mx-auto px-4 sm:px-6 py-12"><section>
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl font-bold text-slate-900">Problemas recentes</h2>
           <Link to="/mapa" className="text-sm text-brand font-medium hover:underline">Ver todos →</Link>
@@ -77,16 +86,16 @@ export default function Home() {
             {recentes.map((o) => <OcorrenciaCard key={o.id} o={o} />)}
           </div>
         )}
-      </section>
+      </section></Reveal>
 
       {/* CTA */}
-      <section className="bg-slate-900 text-white py-16 px-4 text-center">
+      <Reveal><section className="bg-slate-900 text-white py-16 px-4 text-center">
         <h2 className="text-2xl font-bold mb-3">Pronto para fazer a diferença?</h2>
         <p className="text-slate-400 mb-6">Cadastre-se gratuitamente e comece a reportar problemas na sua região.</p>
         <Link to="/cadastro" className="bg-brand text-white font-bold px-8 py-3 rounded-xl hover:bg-brand-light transition-colors">
           Criar conta grátis
         </Link>
-      </section>
+      </section></Reveal>
     </div>
   );
 }

@@ -99,14 +99,17 @@ export default function Cadastro() {
   }
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md">
-        <div className="card">
+    <div className="min-h-[calc(100vh-64px)] grid lg:grid-cols-2 bg-white dark:bg-slate-950">
+      <aside className="hidden lg:flex relative overflow-hidden bg-gradient-to-br from-[#244a9a] via-[#2e5bbe] to-[#5b82d6] dark:from-[#1d3f85] dark:via-[#2e5bbe] dark:to-[#6b91e0] p-12 text-white items-center order-2">
+        <div className="absolute -left-24 -top-24 h-80 w-80 rounded-full bg-white/10" /><div className="absolute -right-24 -bottom-24 h-96 w-96 rounded-full bg-blue-300/15" />
+        <div className="relative max-w-md"><div className="flex items-center gap-3 text-2xl font-bold"><img src="/logo.png" alt="" className="h-10 w-10 rounded-lg object-contain" />CidadeAtiva</div><h1 className="mt-12 text-3xl xl:text-4xl font-display font-bold leading-tight">Uma cidade melhor se constrói em conjunto.</h1><p className="mt-5 text-lg leading-8 text-blue-100">Crie sua conta, reporte ocorrências e acompanhe mudanças reais no seu bairro.</p><i className="fa-solid fa-building-circle-check mt-12 block text-7xl text-white/80 animate-float" /></div>
+      </aside>
+      <div className="flex items-center justify-center px-4 py-10 sm:px-8"><div className="w-full max-w-md animate-fade-up"><div className="card border-slate-200 dark:border-slate-700 p-6 sm:p-8">
 
           <div className="text-center mb-6">
-            <i className="fa-solid fa-city text-brand text-3xl" />
-            <h1 className="text-2xl font-bold text-slate-900 mt-2">Criar conta</h1>
-            <p className="text-sm text-slate-500">Junte-se a comunidade CityOn</p>
+            <i className="fa-solid fa-city text-brand text-3xl lg:hidden" />
+            <h1 className="text-3xl font-bold text-slate-900 mt-2">Faça parte da mudança</h1>
+            <p className="text-sm text-slate-500">Junte-se a comunidade CidadeAtiva</p>
           </div>
 
           {erro && (
@@ -118,21 +121,21 @@ export default function Cadastro() {
           <form onSubmit={submit} className="space-y-4">
             <div>
               <label className="label">Nome completo</label>
-              <input
-                className="input"
+              <div className="relative"><i className="fa-solid fa-user absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-lg" /><input
+                className="input pl-11"
                 name="nome"
                 value={form.nome}
                 onChange={handle}
                 required
                 autoComplete="name"
                 placeholder="Seu nome"
-              />
+              /></div>
             </div>
 
             <div>
               <label className="label">E-mail</label>
-              <input
-                className="input"
+              <div className="relative"><i className="fa-solid fa-envelope absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-lg" /><input
+                className="input pl-11"
                 type="email"
                 name="email"
                 value={form.email}
@@ -140,14 +143,14 @@ export default function Cadastro() {
                 required
                 autoComplete="email"
                 placeholder="seu@email.com"
-              />
+              /></div>
             </div>
 
             <div>
               <label className="label">Senha</label>
               <div className="relative">
                 <input
-                  className="input pr-10"
+                  className="input pl-11 pr-10"
                   type={mostrarSenha ? 'text' : 'password'}
                   name="senha"
                   value={form.senha}
@@ -155,7 +158,7 @@ export default function Cadastro() {
                   required
                   autoComplete="new-password"
                   placeholder="Min. 8 caracteres com letras e números"
-                />
+                /><i className="fa-solid fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-lg" />
                 <button
                   type="button"
                   onClick={() => setMostrarSenha(p => !p)}
@@ -190,9 +193,11 @@ export default function Cadastro() {
             </div>
 
             <div>
-              <label className="label">Confirmar senha</label>
+            <label className="label">Confirmar senha</label>
+            <div className="relative">
+              <i className="fa-solid fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-lg" />
               <input
-                className="input"
+                className="input pl-11"
                 type={mostrarSenha ? 'text' : 'password'}
                 name="confirmar"
                 value={form.confirmar}
@@ -201,6 +206,7 @@ export default function Cadastro() {
                 autoComplete="new-password"
                 placeholder="Repita a senha"
               />
+            </div>
               {form.confirmar && form.senha !== form.confirmar && (
                 <p className="text-xs text-red-600 mt-1 flex items-center gap-1"><i className="fa-solid fa-circle-xmark" /> As senhas não coincidem</p>
               )}
@@ -232,8 +238,7 @@ export default function Cadastro() {
               Entrar
             </Link>
           </p>
-        </div>
+        </div></div></div>
       </div>
-    </div>
   );
 }
