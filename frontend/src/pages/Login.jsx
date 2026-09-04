@@ -50,7 +50,8 @@ export default function Login() {
     <div className="min-h-[calc(100vh-64px)] grid lg:grid-cols-2 bg-slate-100 dark:bg-[#0b1730]">
       <aside className="hidden lg:flex relative overflow-hidden bg-gradient-to-br from-[#244a9a] via-[#2e5bbe] to-[#5b82d6] dark:from-[#1d3f85] dark:via-[#2e5bbe] dark:to-[#6b91e0] p-12 text-white items-center">
         <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-white/10" /><div className="absolute -bottom-20 -left-20 h-80 w-80 rounded-full bg-blue-300/15" />
-        <div className="relative max-w-md"><div className="flex items-center gap-3 text-2xl font-bold"><img src="/logo.png" alt="" className="h-10 w-10 rounded-lg object-contain" />CidadeAtiva</div><h1 className="mt-12 text-3xl xl:text-4xl font-display font-bold leading-tight">Sua cidade começa com a sua voz.</h1><p className="mt-5 text-lg leading-8 text-blue-100">Acompanhe melhorias e ajude a transformar os espaços que fazem parte da sua rotina.</p><i className="fa-solid fa-map-location-dot mt-12 block text-7xl text-white/80 animate-float" /></div>
+        <div className="relative max-w-md"><div className="flex items-center gap-3 text-2xl font-bold"><img src="/logo.png" alt="" className="h-10 w-10 rounded-lg object-contain" /><img src="/logoCityOn.png" alt="" className="h-24 w-24 rounded-lg object-contain" /></div>
+        <h1 className="mt-12 text-3xl xl:text-4xl font-display font-bold leading-tight">Sua cidade começa com a sua voz.</h1><p className="mt-5 text-lg leading-8 text-blue-100">Acompanhe melhorias e ajude a transformar os espaços que fazem parte da sua rotina.</p><i className="fa-solid fa-map-location-dot mt-12 block text-7xl text-white/80 animate-float" /></div>
       </aside>
       <div className="flex items-center justify-center px-4 py-10 sm:px-8">
       <div className="w-full max-w-md animate-fade-up">
@@ -60,7 +61,7 @@ export default function Login() {
           <div className="text-center mb-6">
             <i className="fa-solid fa-city text-brand text-3xl lg:hidden" />
             <h1 className="text-3xl font-bold text-slate-900 mt-2">Que bom ver você</h1>
-            <p className="text-sm text-slate-500">Acesse sua conta CidadeAtiva</p>
+            <p className="text-sm text-slate-500">Acesse sua conta CityOn</p>
           </div>
 
           {/* Erro generico */}
@@ -74,7 +75,7 @@ export default function Login() {
           {emailNaoVerificado && (
             <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-4">
               <p className="text-sm font-semibold text-amber-800 mb-1 flex items-center gap-2">
-                <i className="fa-solid fa-envelope-circle-exclamation" /> E-mail nao verificado
+                <i className="fa-solid fa-envelope-circle-exclamation" /> E-mail não verificado
               </p>
               <p className="text-sm text-amber-700 mb-3">
                 Confirme seu e-mail para ativar sua conta. Verifique sua caixa de entrada.

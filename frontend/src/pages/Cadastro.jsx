@@ -102,14 +102,15 @@ export default function Cadastro() {
     <div className="min-h-[calc(100vh-64px)] grid lg:grid-cols-2 bg-white dark:bg-slate-950">
       <aside className="hidden lg:flex relative overflow-hidden bg-gradient-to-br from-[#244a9a] via-[#2e5bbe] to-[#5b82d6] dark:from-[#1d3f85] dark:via-[#2e5bbe] dark:to-[#6b91e0] p-12 text-white items-center order-2">
         <div className="absolute -left-24 -top-24 h-80 w-80 rounded-full bg-white/10" /><div className="absolute -right-24 -bottom-24 h-96 w-96 rounded-full bg-blue-300/15" />
-        <div className="relative max-w-md"><div className="flex items-center gap-3 text-2xl font-bold"><img src="/logo.png" alt="" className="h-10 w-10 rounded-lg object-contain" />CidadeAtiva</div><h1 className="mt-12 text-3xl xl:text-4xl font-display font-bold leading-tight">Uma cidade melhor se constrói em conjunto.</h1><p className="mt-5 text-lg leading-8 text-blue-100">Crie sua conta, reporte ocorrências e acompanhe mudanças reais no seu bairro.</p><i className="fa-solid fa-building-circle-check mt-12 block text-7xl text-white/80 animate-float" /></div>
+        <div className="relative max-w-md"><div className="flex items-center gap-3 text-2xl font-bold"><img src="/logo.png" alt="" className="h-10 w-10 rounded-lg object-contain" /><img src="/logoCityOn.png" alt="" className="h-24 w-24 rounded-lg object-contain" /></div>
+        <h1 className="mt-12 text-3xl xl:text-4xl font-display font-bold leading-tight">Uma cidade melhor se constrói em conjunto.</h1><p className="mt-5 text-lg leading-8 text-blue-100">Crie sua conta, reporte ocorrências e acompanhe mudanças reais no seu bairro.</p><i className="fa-solid fa-building-circle-check mt-12 block text-7xl text-white/80 animate-float" /></div>
       </aside>
       <div className="flex items-center justify-center px-4 py-10 sm:px-8"><div className="w-full max-w-md animate-fade-up"><div className="card border-slate-200 dark:border-slate-700 p-6 sm:p-8">
 
           <div className="text-center mb-6">
             <i className="fa-solid fa-city text-brand text-3xl lg:hidden" />
             <h1 className="text-3xl font-bold text-slate-900 mt-2">Faça parte da mudança</h1>
-            <p className="text-sm text-slate-500">Junte-se a comunidade CidadeAtiva</p>
+            <p className="text-sm text-slate-500">Junte-se a comunidade CityOn</p>
           </div>
 
           {erro && (
