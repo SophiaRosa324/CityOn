@@ -337,28 +337,28 @@ export default function Dashboard() {
 
       {/* Tabela de stats por categoria */}
       {graficos.categoriaStats?.length > 0 && (
-        <div className="card mt-6 overflow-hidden p-0">
-          <div className="px-5 py-4 border-b border-slate-100">
-            <h3 className="font-semibold text-slate-800">Detalhamento por categoria</h3>
+        <div className="card mt-6 overflow-hidden p-0 dark:bg-slate-900">
+          <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-700">
+            <h3 className="font-semibold text-slate-800 dark:text-white">Detalhamento por categoria</h3>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50">
+              <thead className="bg-slate-50 dark:bg-slate-800">
                 <tr>
                   {['Categoria', 'Total', 'Resolvidas', 'Taxa de resolução'].map(h => (
-                    <th key={h} className="text-left px-5 py-3 text-xs font-semibold text-slate-600 uppercase">{h}</th>
+                    <th key={h} className="text-left px-5 py-3 text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase">{h}</th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
                 {graficos.categoriaStats.map((c, i) => (
-                  <tr key={i} className="hover:bg-slate-50">
-                    <td className="px-5 py-3 font-medium text-slate-900">{c.nome}</td>
-                    <td className="px-5 py-3 text-slate-600">{c.total}</td>
-                    <td className="px-5 py-3 text-slate-600">{c.resolvidas}</td>
+                  <tr key={i} className="hover:bg-slate-50 dark:hover:bg-slate-800/60">
+                    <td className="px-5 py-3 font-medium text-slate-900 dark:text-white">{c.nome || 'Sem categoria'}</td>
+                    <td className="px-5 py-3 text-slate-600 dark:text-slate-300">{c.total}</td>
+                    <td className="px-5 py-3 text-slate-600 dark:text-slate-300">{c.resolvidas}</td>
                     <td className="px-5 py-3">
                       <div className="flex items-center gap-2">
-                        <div className="flex-1 bg-slate-200 rounded-full h-2">
+                        <div className="flex-1 bg-slate-200 dark:bg-slate-700 rounded-full h-2">
                           <div className="h-2 rounded-full transition-all"
                             style={{
                               width: `${c.taxa_resolucao ?? 0}%`,
@@ -366,7 +366,7 @@ export default function Dashboard() {
                                 : c.taxa_resolucao >= 40 ? '#F59E0B' : '#EF4444',
                             }} />
                         </div>
-                        <span className="text-xs font-medium text-slate-700 w-12 text-right">
+                        <span className="text-xs font-medium text-slate-700 dark:text-slate-300 w-12 text-right">
                           {c.taxa_resolucao ?? 0}%
                         </span>
                       </div>

@@ -19,3 +19,11 @@
 {"erro":"","level":"error","message":"Falha ao iniciar servidor","timestamp":"2026-09-03 23:54:09"}
 {"erro":"","level":"error","message":"Falha ao iniciar servidor","timestamp":"2026-09-03 23:54:43"}
 {"erro":"","level":"error","message":"Falha ao iniciar servidor","timestamp":"2026-09-04 00:03:22"}
+{"erro":"autentica��o do tipo senha falhou para o usu�rio \"postgres\"","level":"error","message":"Falha ao iniciar servidor","timestamp":"2026-09-06 21:17:03"}
+{"erro":"autentica��o do tipo senha falhou para o usu�rio \"postgres\"","level":"error","message":"Falha ao iniciar servidor","timestamp":"2026-09-06 21:17:11"}
+{"erro":"autentica��o do tipo senha falhou para o usu�rio \"postgres\"","level":"error","message":"Falha ao iniciar servidor","timestamp":"2026-09-06 21:17:24"}
+{"erro":"Cannot read properties of null (reading 'senha_hash')","level":"error","message":"Erro no login","timestamp":"2026-09-06 22:54:44"}
+{"erro":"Cannot read properties of null (reading 'senha_hash')","level":"error","message":"Erro no login","timestamp":"2026-09-06 22:54:50"}
+{"erro":"Cannot read properties of null (reading 'senha_hash')","level":"error","message":"Erro no login","timestamp":"2026-09-06 22:55:50"}
+{"erro":"Cannot read properties of null (reading 'senha_hash')","level":"error","message":"Erro no login","timestamp":"2026-09-06 22:56:00"}
+{"erro":"Cannot read properties of null (reading 'senha_hash')","level":"error","message":"Erro no login","timestamp":"2026-09-06 22:57:34"}

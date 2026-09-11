@@ -4,6 +4,7 @@ import api from '../services/api';
 import OcorrenciaCard from '../components/OcorrenciaCard';
 import StatCard from '../components/StatCard';
 import Reveal from '../components/Reveal';
+import { useAuth } from '../contexts/AuthContext';
 
 const SLIDES = [
   { eyebrow: 'Participação cidadã', title: <>Sua voz transforma<br />a cidade</>, text: 'Reporte problemas urbanos, acompanhe o andamento e ajude a construir uma cidade melhor para todos.', icon: 'fa-city' },
@@ -16,6 +17,7 @@ export default function Home() {
   const [stats, setStats]       = useState(null);
   const [loading, setLoading]   = useState(true);
   const [slide, setSlide] = useState(0);
+  const { isLogged } = useAuth();
 
   useEffect(() => {
     Promise.all([
@@ -89,13 +91,13 @@ export default function Home() {
       </section></Reveal>
 
       {/* CTA */}
-      <Reveal><section className="mx-4 my-10 rounded-2xl border-2 border-brand/30 bg-white px-5 py-12 text-center shadow-card transition-colors dark:border-blue-400/40 dark:bg-slate-900 sm:mx-6 sm:px-8">
+      {!isLogged && <Reveal><section className="mx-4 my-10 rounded-2xl border-2 border-brand/30 bg-white px-5 py-12 text-center shadow-card transition-colors dark:border-blue-400/40 dark:bg-slate-900 sm:mx-6 sm:px-8">
         <h2 className="mb-3 text-2xl font-bold text-slate-900 dark:text-white">Pronto para fazer a diferença?</h2>
         <p className="mb-6 text-slate-500 dark:text-slate-300">Cadastre-se gratuitamente e comece a reportar problemas na sua região.</p>
         <Link to="/cadastro" className="inline-block rounded-xl border-2 border-brand bg-brand px-8 py-3 font-bold text-white transition-colors hover:border-brand-light hover:bg-brand-light">
           Criar conta grátis
         </Link>
-      </section></Reveal>
+      </section></Reveal>}
     </div>
   );
 }
