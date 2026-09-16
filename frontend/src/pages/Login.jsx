@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
+import GoogleAuthButton from '../components/GoogleAuthButton';
+import { firebaseConfigurado } from '../services/firebase';
 
 export default function Login() {
   const nav      = useNavigate();
@@ -44,6 +46,12 @@ export default function Login() {
       await api.post('/auth/reenviar-verificacao', { email: form.email });
       setReenvioOk(true);
     } catch {}
+  };
+
+  const loginComGoogle = async (idToken) => {
+    const { data } = await api.post('/auth/google', { idToken });
+    login(data.token, data.usuario);
+    nav(['admin', 'super_admin'].includes(data.usuario.papel) ? '/admin' : from, { replace: true });
   };
 
   return (
@@ -94,6 +102,13 @@ export default function Login() {
                 </button>
               )}
             </div>
+          )}
+
+          {firebaseConfigurado && (
+            <>
+              <GoogleAuthButton onAuthenticated={loginComGoogle} />
+              <div className="my-5 flex items-center gap-3 text-xs text-slate-400 before:h-px before:flex-1 before:bg-slate-200 after:h-px after:flex-1 after:bg-slate-200 dark:before:bg-slate-700 dark:after:bg-slate-700">ou entre com e-mail</div>
+            </>
           )}
 
           <form onSubmit={submit} className="space-y-4">

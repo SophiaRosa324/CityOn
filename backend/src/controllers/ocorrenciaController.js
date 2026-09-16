@@ -4,6 +4,7 @@ const { Op, fn, col, literal, QueryTypes } = require('sequelize');
 const { sequelize, Ocorrencia, Imagem, Status, Categoria, Bairro,
         Usuario, HistoricoStatus, Voto, Favorito } = require('../models');
 const logger = require('../utils/logger');
+const { ficaEmSorocaba } = require('../utils/geografia');
 
 // Filtro padrão: exclui soft-deleted
 const NAO_DELETADO = { deletado_em: null };
@@ -118,6 +119,11 @@ exports.criar = async (req, res) => {
     if (titulo.trim().length < 5)
       return res.status(400).json({ erro: 'Título deve ter pelo menos 5 caracteres.' });
 
+    if (latitude != null || longitude != null) {
+      if (!ficaEmSorocaba(latitude, longitude))
+        return res.status(400).json({ erro: 'A localização deve estar dentro de Sorocaba.' });
+    }
+
     // Valida que a categoria existe
     const catExiste = await Categoria.findByPk(categoria_id);
     if (!catExiste) return res.status(400).json({ erro: 'Categoria inválida.' });
@@ -174,6 +180,13 @@ exports.editar = async (req, res) => {
 
     // Admin pode alterar tudo; cidadão não pode alterar status
     const { titulo, descricao, endereco, latitude, longitude, categoria_id, bairro_id } = req.body;
+
+    if (latitude != null || longitude != null) {
+      const novaLatitude = latitude ?? ocorrencia.latitude;
+      const novaLongitude = longitude ?? ocorrencia.longitude;
+      if (!ficaEmSorocaba(novaLatitude, novaLongitude))
+        return res.status(400).json({ erro: 'A localização deve estar dentro de Sorocaba.' });
+    }
 
     const updates = {};
     if (titulo?.trim())   updates.titulo      = titulo.trim();

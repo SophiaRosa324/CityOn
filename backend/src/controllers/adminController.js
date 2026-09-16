@@ -2,6 +2,7 @@ const { Op, QueryTypes } = require('sequelize');
 const { sequelize, Ocorrencia, Status, Categoria, Bairro,
         Usuario, HistoricoStatus, Imagem, AuditoriaLogin, ChamadoExclusao } = require('../models');
 const logger = require('../utils/logger');
+const { ficaEmSorocaba } = require('../utils/geografia');
 
 const isSuperAdmin = (req) => req.usuario && req.usuario.papel === 'super_admin';
 
@@ -194,6 +195,12 @@ exports.editarOcorrencia = async (req, res) => {
     if (!ocorrencia) return res.status(404).json({ erro: 'Ocorrência não encontrada.' });
 
     const { titulo, descricao, endereco, categoria_id, bairro_id, latitude, longitude } = req.body;
+    if (latitude != null || longitude != null) {
+      const novaLatitude = latitude ?? ocorrencia.latitude;
+      const novaLongitude = longitude ?? ocorrencia.longitude;
+      if (!ficaEmSorocaba(novaLatitude, novaLongitude))
+        return res.status(400).json({ erro: 'A localização deve estar dentro de Sorocaba.' });
+    }
     const updates = {};
     if (titulo)        updates.titulo       = titulo.trim();
     if (descricao != null) updates.descricao = descricao;

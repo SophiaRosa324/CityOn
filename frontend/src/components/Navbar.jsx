@@ -48,7 +48,7 @@ export default function Navbar() {
         <div className="hidden md:flex items-center gap-6">
           {link('/', 'Início')}
           {link('/mapa', 'Mapa')}
-          {link('/dashboard', 'Dashboard')}
+          {link('/dashboard', 'Dados da cidade')}
           {isAdmin && link('/admin', 'Admin')}
         </div>
 
@@ -109,7 +109,7 @@ export default function Navbar() {
        <div className="md:hidden bg-brand border-t border-white/15 px-4 py-4 flex flex-col gap-4">
           {link('/', 'Início')}
           {link('/mapa', 'Mapa')}
-          {link('/dashboard', 'Dashboard')}
+          {link('/dashboard', 'Dados da cidade')}
           {isAdmin && link('/admin', 'Admin')}
           {isLogged ? (
             <>

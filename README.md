@@ -45,9 +45,8 @@ admin_status:
 ```bash
 cd backend
 npm install
-# pg e pg-hstore já estão no package.json
 
-# Configure o .env (edite com suas credenciais MySQL)
+# Configure o .env com as credenciais do PostgreSQL
 # DB_HOST, DB_PORT=5432, DB_NAME, DB_USER=postgres, DB_PASS, JWT_SECRET
 
 npm run dev
@@ -70,10 +69,22 @@ npm run dev
 | `EMAIL_FROM`         | `CityOn <onboarding@resend.dev>` | Endereço remetente usado nos e-mails (verifique o domínio em resend.com/domains em produção)
 | `FRONTEND_URL`       | `http://localhost:5173` | URL do frontend (usada nos links de verificação)                         |
 | `RESEND_TEST_EMAIL`  | —                       | (Opcional) e-mail de teste para reenviar mensagens quando a conta Resend estiver em modo teste |
+| `FIREBASE_PROJECT_ID` | —                      | ID do projeto Firebase usado para validar o login Google |
+| `FIREBASE_CLIENT_EMAIL` | —                    | E-mail da conta de serviço Firebase (somente no backend) |
+| `FIREBASE_PRIVATE_KEY` | —                     | Chave privada da conta de serviço Firebase (somente no backend) |
 
 Notas:
 - Em ambiente de desenvolvimento, se a conta Resend estiver em modo teste, o serviço de e-mail tentará reenviar mensagens para `RESEND_TEST_EMAIL` (se configurado) e registrará o evento nos logs.
 - Para enviar e-mails para qualquer destinatário em produção, verifique o domínio no Resend (https://resend.com/domains) e use um `EMAIL_FROM` com esse domínio.
+
+#### Login com Google (Firebase)
+
+1. Crie um projeto em [Firebase](https://console.firebase.google.com/), adicione um app Web e ative **Authentication → Google**.
+2. Em **Authentication → Settings → Authorized domains**, inclua o domínio de produção. `localhost` já funciona no desenvolvimento.
+3. Copie `frontend/.env.example` para `frontend/.env` e preencha os dados do app Web.
+4. Em **Project settings → Service accounts**, gere uma chave privada e preencha as três variáveis `FIREBASE_*` de `backend/.env`. A chave privada é confidencial e nunca deve ir para o frontend ou Git.
+
+O servidor valida o ID token do Firebase e então cria (ou associa por e-mail) a conta local, sempre como `cidadao` para contas novas. Papéis administrativos continuam sendo gerenciados no banco CityOn.
 
 ---
 
@@ -82,12 +93,14 @@ Notas:
 ```bash
 cd frontend
 npm install
-# pg e pg-hstore já estão no package.json
 npm run dev
 # Acesse http://localhost:5173
 ```
 
 O Vite faz proxy para a API automaticamente (`/api` → `http://localhost:3001`).
+
+Copie `frontend/.env.example` para `frontend/.env` e preencha as variáveis do
+Firebase apenas se o login com Google estiver habilitado.
 
 ---
 

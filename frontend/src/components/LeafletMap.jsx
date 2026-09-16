@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
+import { SOROCABA_BOUNDS } from '../config/geografia';
 
 // Fix default icon paths (problema conhecido com Vite + Leaflet)
 delete L.Icon.Default.prototype._getIconUrl;
@@ -42,7 +43,11 @@ export default function LeafletMap({
   // Inicializa mapa uma única vez
   useEffect(() => {
     if (mapRef.current) return;
-    const map = L.map(containerRef.current).setView(center, zoom);
+    const map = L.map(containerRef.current, {
+      maxBounds: SOROCABA_BOUNDS,
+      maxBoundsViscosity: 1,
+      minZoom: 12,
+    }).setView(center, zoom);
     mapRef.current  = map;
     layerGroup.current = L.layerGroup().addTo(map);
 
@@ -91,6 +96,6 @@ export default function LeafletMap({
   }, [markers, onMarkerClick]);
 
   return (
-    <div ref={containerRef} style={{ height, width: '100%', zIndex: 0 }} />
+    <div ref={containerRef} style={{ height, width: '100%', zIndex: 0 }} className="relative isolate z-0" />
   );
 }

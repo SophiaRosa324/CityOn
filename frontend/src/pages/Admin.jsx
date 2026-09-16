@@ -1,7 +1,4 @@
 import { useEffect, useState, useCallback } from 'react';
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
-import * as XLSX from 'xlsx';
 import api from '../services/api';
 import StatusBadge from '../components/StatusBadge';
 import StatCard from '../components/StatCard';
@@ -139,6 +136,7 @@ export default function Admin() {
       }));
 
       if (tipo === 'excel') {
+        const XLSX = await import('xlsx');
         const planilha = XLSX.utils.json_to_sheet(linhas);
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, planilha, 'Ocorrências');
@@ -146,6 +144,10 @@ export default function Admin() {
         return;
       }
 
+      const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+        import('jspdf'),
+        import('jspdf-autotable'),
+      ]);
       const doc = new jsPDF({ orientation: 'landscape' });
       doc.setFontSize(16);
       doc.text('CityOn - Ocorrências', 14, 18);

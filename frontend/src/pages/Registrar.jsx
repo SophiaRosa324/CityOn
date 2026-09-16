@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import MapaLocalizacao from '../components/MapaLocalizacao';
@@ -7,7 +7,8 @@ export default function Registrar() {
   const nav = useNavigate();
 
   const [categorias, setCategorias] = useState([]);
-  const [bairros,    setBairros]    = useState([]);
+  const [bairros, setBairros] = useState([]);
+  const [bairroIdentificado, setBairroIdentificado] = useState('');
   const [form, setForm] = useState({
     titulo: '', descricao: '', endereco: '',
     categoria_id: '', bairro_id: '',
@@ -40,6 +41,20 @@ export default function Registrar() {
       longitude: lng ? String(lng) : '',
     }));
   };
+
+  const preencherEnderecoDoMapa = useCallback(({ endereco, bairro }) => {
+    setBairroIdentificado(bairro || '');
+    setForm(atual => {
+      const bairroEncontrado = bairros.find(item =>
+        item.nome.localeCompare(bairro || '', 'pt-BR', { sensitivity: 'base' }) === 0
+      );
+      return {
+        ...atual,
+        endereco: endereco || atual.endereco,
+        bairro_id: bairroEncontrado ? String(bairroEncontrado.id) : atual.bairro_id,
+      };
+    });
+  }, [bairros]);
 
   const handleFiles = (e) => {
     const sel = Array.from(e.target.files);
@@ -133,19 +148,12 @@ export default function Registrar() {
               placeholder="Ex: Buraco na Rua XV de Novembro" />
             <p className="text-xs text-slate-400 mt-1">{form.titulo.length}/200</p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
             <div>
               <label className="label">Categoria *</label>
               <select className="input" name="categoria_id" value={form.categoria_id} onChange={handle} required>
                 <option value="">Selecione...</option>
                 {categorias.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="label">Bairro</label>
-              <select className="input" name="bairro_id" value={form.bairro_id} onChange={handle}>
-                <option value="">Selecione...</option>
-                {bairros.map(b => <option key={b.id} value={b.id}>{b.nome}</option>)}
               </select>
             </div>
           </div>
@@ -156,16 +164,27 @@ export default function Registrar() {
               placeholder="Descreva o problema com mais detalhes..." />
           </div>
           <div>
-            <label className="label">Endereço / referencia</label>
+            <label className="label">Endereço da ocorrência</label>
             <input className="input" name="endereco" value={form.endereco} onChange={handle}
-              placeholder="Rua, numero, ponto de referencia..." maxLength={300} />
+              placeholder="Rua, número, bairro ou ponto de referência..." maxLength={300} />
+            <p className="mt-1 text-xs text-slate-400">Ao marcar o ponto no mapa, este campo é preenchido automaticamente.</p>
+          </div>
+          <div>
+            <label className="label">Bairro identificado</label>
+            <input className="input bg-slate-50" readOnly value={
+              bairros.find(b => String(b.id) === form.bairro_id)?.nome || bairroIdentificado || 'Marque o ponto no mapa'
+            } />
           </div>
         </div>
 
         {/* Localizacao */}
         <div className="card">
           <h2 className="font-semibold text-slate-800 mb-4">Localização no mapa</h2>
-          <MapaLocalizacao onChange={handleLocalizacao} altura="380px" />
+          <MapaLocalizacao
+            onChange={handleLocalizacao}
+            onEnderecoEncontrado={preencherEnderecoDoMapa}
+            altura="380px"
+          />
         </div>
 
         <button type="submit" className="btn-primary w-full py-3 text-base" disabled={loading}>

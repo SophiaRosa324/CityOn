@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+
+# Configurações locais e credenciais
+.env
+.env.*
+!.env.example
+
+# Dados gerados pelo servidor
+backend/logs/*.log
+backend/uploads/*
+!backend/uploads/.gitkeep

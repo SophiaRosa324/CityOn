@@ -1,8 +1,12 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import api from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import StatusBadge from '../components/StatusBadge';
+import MapaLocalizacao from '../components/MapaLocalizacao';
+import { SOROCABA_BOUNDS } from '../config/geografia';
 
 export default function OcorrenciaDetalhe() {
   const { id }              = useParams();
@@ -23,10 +27,11 @@ export default function OcorrenciaDetalhe() {
   const [fotoIdx,    setFotoIdx]    = useState(null); // lightbox
 
   const [form, setForm] = useState({
-    titulo: '', descricao: '', endereco: '', categoria_id: '', bairro_id: '',
+    titulo: '', descricao: '', endereco: '', categoria_id: '', bairro_id: '', latitude: '', longitude: '',
   });
   const [categorias, setCategorias] = useState([]);
   const [bairros,    setBairros]    = useState([]);
+  const [bairroIdentificado, setBairroIdentificado] = useState('');
 
   const ehDono = user && o && user.id === o.usuario_id;
   const podeEditar = ehDono || isSuperAdmin;
@@ -41,6 +46,8 @@ export default function OcorrenciaDetalhe() {
         endereco:     r.data.endereco || '',
         categoria_id: String(r.data.categoria_id || ''),
         bairro_id:    String(r.data.bairro_id || ''),
+        latitude:      r.data.latitude || '',
+        longitude:     r.data.longitude || '',
       });
     }).catch(() => nav('/404'));
   }, [id]);
@@ -62,9 +69,11 @@ export default function OcorrenciaDetalhe() {
   // Mapa
   useEffect(() => {
     if (!o?.latitude || !mapRef.current || mapInstance.current) return;
-    const L = window.L;
-    if (!L) return;
-    const map = L.map(mapRef.current).setView([o.latitude, o.longitude], 16);
+    const map = L.map(mapRef.current, {
+      maxBounds: SOROCABA_BOUNDS,
+      maxBoundsViscosity: 1,
+      minZoom: 12,
+    }).setView([o.latitude, o.longitude], 16);
     mapInstance.current = map;
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '© OpenStreetMap',
@@ -79,6 +88,24 @@ export default function OcorrenciaDetalhe() {
     api.get('/admin/categorias').then(r => setCategorias(r.data));
     api.get('/admin/bairros').then(r => setBairros(r.data));
   }, [editando]);
+
+  const atualizarLocalizacao = useCallback((latitude, longitude) => {
+    setForm(atual => ({ ...atual, latitude: String(latitude || ''), longitude: String(longitude || '') }));
+  }, []);
+
+  const preencherEnderecoDoMapa = useCallback(({ endereco, bairro }) => {
+    setBairroIdentificado(bairro || '');
+    setForm(atual => {
+      const bairroEncontrado = bairros.find(item =>
+        item.nome.localeCompare(bairro || '', 'pt-BR', { sensitivity: 'base' }) === 0
+      );
+      return {
+        ...atual,
+        endereco: endereco || atual.endereco,
+        bairro_id: bairroEncontrado ? String(bairroEncontrado.id) : atual.bairro_id,
+      };
+    });
+  }, [bairros]);
 
   const votar = async () => {
     if (!isLogged) { setErro('Faça login para apoiar esta ocorrência.'); return; }
@@ -206,17 +233,25 @@ export default function OcorrenciaDetalhe() {
               </select>
             </div>
             <div>
-              <label className="label">Bairro</label>
-              <select className="input" value={form.bairro_id}
-                onChange={e => setForm(p => ({ ...p, bairro_id: e.target.value }))}>
-                <option value="">Sem bairro</option>
-                {bairros.map(b => <option key={b.id} value={b.id}>{b.nome}</option>)}
-              </select>
-            </div>
-            <div>
               <label className="label">Endereço</label>
               <input className="input" value={form.endereco}
                 onChange={e => setForm(p => ({ ...p, endereco: e.target.value }))} />
+            </div>
+            <div>
+              <label className="label">Bairro identificado</label>
+              <input className="input bg-slate-50" readOnly value={
+                bairros.find(b => String(b.id) === form.bairro_id)?.nome || bairroIdentificado || 'Marque o ponto no mapa'
+              } />
+            </div>
+            <div>
+              <label className="label">Localização</label>
+              <MapaLocalizacao
+                onChange={atualizarLocalizacao}
+                onEnderecoEncontrado={preencherEnderecoDoMapa}
+                latitudeInicial={form.latitude || undefined}
+                longitudeInicial={form.longitude || undefined}
+                altura="300px"
+              />
             </div>
             <div>
               <label className="label">Descrição</label>
@@ -261,7 +296,10 @@ export default function OcorrenciaDetalhe() {
               <span>{o.categoria?.icone} {o.categoria?.nome}</span>
               {o.bairro   && <span className="flex items-center gap-1"><i className="fa-solid fa-map" /> {o.bairro.nome}</span>}
               <span className="flex items-center gap-1"><i className="fa-solid fa-user" /> {o.usuario?.nome}</span>
-              <span className="flex items-center gap-1"><i className="fa-solid fa-calendar" /> ...</span>
+              <span className="flex items-center gap-1">
+                <i className="fa-solid fa-calendar" />
+                Ocorrido em {new Date(o.data_ocorrencia || o.criado_em).toLocaleDateString('pt-BR')}
+              </span>
             </div>
 
             {o.endereco  && <p className="text-sm text-slate-500 mt-3 flex items-center gap-1.5"><i className="fa-solid fa-location-dot" /> {o.endereco}</p>}
@@ -292,8 +330,8 @@ export default function OcorrenciaDetalhe() {
 
       {/* Mapa */}
       {o.latitude && (
-        <div className="rounded-2xl overflow-hidden border border-slate-200 mb-5" style={{ height: 280 }}>
-          <div ref={mapRef} className="w-full h-full" />
+        <div className="relative isolate z-0 rounded-2xl overflow-hidden border border-slate-200 mb-5" style={{ height: 280 }}>
+          <div ref={mapRef} className="relative z-0 w-full h-full" />
         </div>
       )}
 

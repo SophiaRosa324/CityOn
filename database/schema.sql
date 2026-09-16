@@ -47,22 +47,22 @@ ON CONFLICT (nome) DO NOTHING;
 CREATE TABLE IF NOT EXISTS "Bairros" (
   id        SERIAL PRIMARY KEY,
   nome      VARCHAR(100) NOT NULL,
-  cidade    VARCHAR(100) NOT NULL DEFAULT 'Sao Paulo',
+  cidade    VARCHAR(100) NOT NULL DEFAULT 'Sorocaba',
   estado    CHAR(2)      NOT NULL DEFAULT 'SP',
   criado_em TIMESTAMPTZ  DEFAULT NOW()
 );
 
 INSERT INTO "Bairros" (nome) VALUES
   ('Centro'),
-  ('Vila Madalena'),
-  ('Pinheiros'),
-  ('Moema'),
-  ('Lapa'),
-  ('Ipiranga'),
-  ('Santana'),
-  ('Tatuape'),
-  ('Santo Andre'),
-  ('Sao Bernardo')
+  ('Campolim'),
+  ('Eden'),
+  ('Vila Haro'),
+  ('Wanel Ville'),
+  ('Jardim Simus'),
+  ('Jardim Sao Guilherme'),
+  ('Vila Santana'),
+  ('Parque das Laranjeiras'),
+  ('Brigadeiro Tobias')
 ON CONFLICT DO NOTHING;
 
 -- ------------------------------------------------------------
@@ -230,6 +230,67 @@ BEGIN
   END IF;
 END;
 $$;
+
+-- ============================================================
+-- DADOS DE DEMONSTRACAO — 20 ocorrencias em Sorocaba
+-- Podem ser executados mais de uma vez sem duplicar registros.
+-- ============================================================
+
+-- Bairros usados pelos registros de demonstracao.
+INSERT INTO "Bairros" (nome, cidade, estado)
+SELECT dados.nome, 'Sorocaba', 'SP'
+FROM (VALUES
+  ('Centro'),
+  ('Campolim'),
+  ('Eden'),
+  ('Vila Haro'),
+  ('Wanel Ville'),
+  ('Jardim Simus'),
+  ('Jardim Sao Guilherme'),
+  ('Vila Santana'),
+  ('Parque das Laranjeiras'),
+  ('Brigadeiro Tobias')
+) AS dados(nome)
+WHERE NOT EXISTS (
+  SELECT 1 FROM "Bairros" b
+  WHERE b.nome = dados.nome AND b.cidade = 'Sorocaba'
+);
+
+INSERT INTO "Ocorrencias" (
+  titulo, descricao, endereco, latitude, longitude,
+  usuario_id, categoria_id, status_id, bairro_id
+)
+SELECT
+  dados.titulo, dados.descricao, dados.endereco, dados.latitude, dados.longitude,
+  usuario.id, categoria.id, dados.status_id, bairro.id
+FROM (VALUES
+  ('Buraco na Rua da Penha', 'Buraco grande proximo ao cruzamento, oferecendo risco para motociclistas.', 'Rua da Penha, Centro, Sorocaba', -23.5012000, -47.4556000, 'Buraco na Via', 'Centro', 1, 1),
+  ('Lixo acumulado na praca', 'Sacos de lixo e entulho permanecem no local ha varios dias.', 'Praca Coronel Fernando Prestes, Centro, Sorocaba', -23.5019000, -47.4571000, 'Lixo Acumulado', 'Centro', 2, 2),
+  ('Poste apagado na Avenida Antonio Carlos Comitre', 'Iluminacao publica apagada durante a noite.', 'Avenida Antonio Carlos Comitre, Campolim, Sorocaba', -23.5191000, -47.4643000, 'Iluminacao Publica', 'Campolim', 1, 3),
+  ('Alagamento apos chuva', 'Agua acumulada ocupa parte da via quando chove forte.', 'Avenida Dom Aguirre, Centro, Sorocaba', -23.4948000, -47.4541000, 'Enchente/Alagamento', 'Centro', 2, 1),
+  ('Pichacao em ponto de onibus', 'Abrigo de passageiros pichado e precisando de limpeza.', 'Avenida Itavuvu, Jardim Sao Guilherme, Sorocaba', -23.4512000, -47.4789000, 'Vandalismo', 'Jardim Sao Guilherme', 3, 5),
+  ('Calçada quebrada perto da escola', 'Trecho irregular dificulta a passagem de cadeirantes.', 'Rua Atanazio Soares, Vila Haro, Sorocaba', -23.4872000, -47.4358000, 'Buraco na Via', 'Vila Haro', 1, 6),
+  ('Descarte irregular de entulho', 'Restos de construcao foram descartados na calcada.', 'Rua Jose Totora, Eden, Sorocaba', -23.5477000, -47.4286000, 'Lixo Acumulado', 'Eden', 2, 4),
+  ('Sem iluminacao na travessia', 'Faixa de pedestres esta escura no periodo noturno.', 'Avenida General Osorio, Vila Santana, Sorocaba', -23.4831000, -47.4437000, 'Iluminacao Publica', 'Vila Santana', 4, 7),
+  ('Bueiro entupido na esquina', 'Escoamento lento e risco de alagamento na proxima chuva.', 'Rua Afonso Vergueiro, Centro, Sorocaba', -23.5058000, -47.4603000, 'Enchente/Alagamento', 'Centro', 1, 2),
+  ('Lixeira danificada na pracinha', 'Lixeira esta quebrada e residuos ficam espalhados.', 'Rua Benedito de Almeida, Wanel Ville, Sorocaba', -23.5366000, -47.4838000, 'Vandalismo', 'Wanel Ville', 3, 8),
+  ('Asfalto cedendo proximo ao ponto', 'Pavimento apresenta rachaduras e desnivel.', 'Rua Manoel Lopes, Jardim Simus, Sorocaba', -23.5234000, -47.4755000, 'Buraco na Via', 'Jardim Simus', 2, 9),
+  ('Lixo em terreno vazio', 'Materiais reciclaveis e moveis velhos foram abandonados.', 'Rua Romeu do Nascimento, Campolim, Sorocaba', -23.5247000, -47.4701000, 'Lixo Acumulado', 'Campolim', 1, 10),
+  ('Lampada piscando na rua', 'Lampada do poste pisca continuamente e reduz a visibilidade.', 'Rua Comendador Oetterer, Centro, Sorocaba', -23.4987000, -47.4534000, 'Iluminacao Publica', 'Centro', 4, 11),
+  ('Acumulo de agua na rotatoria', 'A pista fica parcialmente alagada apos chuvas moderadas.', 'Avenida Ipanema, Parque das Laranjeiras, Sorocaba', -23.4693000, -47.4724000, 'Enchente/Alagamento', 'Parque das Laranjeiras', 1, 12),
+  ('Banco de praca vandalizado', 'Banco de concreto foi danificado e precisa de reparo.', 'Praca do Jardim Sao Guilherme, Sorocaba', -23.4530000, -47.4774000, 'Vandalismo', 'Jardim Sao Guilherme', 3, 13),
+  ('Buraco proximo a lombada', 'Buraco aumenta a cada semana e pode danificar veiculos.', 'Estrada do Mato Dentro, Brigadeiro Tobias, Sorocaba', -23.5645000, -47.3799000, 'Buraco na Via', 'Brigadeiro Tobias', 2, 14),
+  ('Residuos de poda acumulados', 'Galhos e folhas ocupam parte da calcada.', 'Rua Aparecida, Vila Haro, Sorocaba', -23.4916000, -47.4389000, 'Lixo Acumulado', 'Vila Haro', 4, 15),
+  ('Iluminacao apagada no parque', 'Dois postes permanecem apagados perto da area de lazer.', 'Parque das Aguas, Jardim Abaete, Sorocaba', -23.4680000, -47.4637000, 'Iluminacao Publica', 'Parque das Laranjeiras', 1, 16),
+  ('Galeria pluvial sem tampa', 'Abertura proxima a via representa risco para pedestres.', 'Rua Padre Madureira, Centro, Sorocaba', -23.5036000, -47.4585000, 'Enchente/Alagamento', 'Centro', 2, 17),
+  ('Placa de sinalizacao destruida', 'Placa de transito esta torta e parcialmente ilegivel.', 'Avenida Sao Paulo, Alem Ponte, Sorocaba', -23.4941000, -47.4452000, 'Vandalismo', 'Vila Santana', 4, 18)
+) AS dados(titulo, descricao, endereco, latitude, longitude, categoria_nome, bairro_nome, status_id, dias_atras)
+JOIN "Usuarios" usuario ON usuario.email = 'admin@cidadeativa.com'
+JOIN "Categorias" categoria ON categoria.nome = dados.categoria_nome
+LEFT JOIN "Bairros" bairro ON bairro.nome = dados.bairro_nome AND bairro.cidade = 'Sorocaba'
+WHERE NOT EXISTS (
+  SELECT 1 FROM "Ocorrencias" ocorrencia WHERE ocorrencia.titulo = dados.titulo
+);
 
 -- ============================================================
 -- MIGRACAO v2 — verificacao de email e reset de senha

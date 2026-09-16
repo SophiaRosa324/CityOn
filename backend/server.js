@@ -15,6 +15,8 @@ const app = express();
 // ── Segurança HTTP ───────────────────────────────────────────
 app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' }, // permite servir imagens
+  // O popup do Google/Firebase precisa conservar a referência à janela de origem.
+  crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
 }));
 
 // ── CORS ─────────────────────────────────────────────────────

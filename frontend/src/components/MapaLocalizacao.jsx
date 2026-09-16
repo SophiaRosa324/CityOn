@@ -14,6 +14,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { SOROCABA_BOUNDS, ficaEmSorocaba } from '../config/geografia';
 
 // Cidade padrão quando geolocalização é negada
 const CIDADE_PADRAO = {
@@ -85,18 +86,23 @@ function useBuscaEndereco() {
     setBuscando(true);
     setErro('');
     try {
-      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(texto)}`;
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&bounded=1&viewbox=-47.6000,-23.3500,-47.2833,-23.5834&q=${encodeURIComponent(texto)}`;
       const res  = await fetch(url, { headers: { 'Accept-Language': 'pt-BR' } });
       const data = await res.json();
       if (!data.length) {
         setErro('Endereço não encontrado.');
         return null;
       }
-      return {
+      const encontrado = {
         lat:   parseFloat(data[0].lat),
         lng:   parseFloat(data[0].lon),
         label: data[0].display_name,
       };
+      if (!ficaEmSorocaba(encontrado.lat, encontrado.lng)) {
+        setErro('Escolha um endereço dentro de Sorocaba.');
+        return null;
+      }
+      return encontrado;
     } catch {
       setErro('Erro ao buscar endereço. Verifique sua conexão.');
       return null;
@@ -109,11 +115,18 @@ function useBuscaEndereco() {
 }
 
 // ── Componente principal ──────────────────────────────────────────────────────
-export default function MapaLocalizacao({ onChange, altura = '380px' }) {
+export default function MapaLocalizacao({
+  onChange,
+  onEnderecoEncontrado,
+  latitudeInicial,
+  longitudeInicial,
+  altura = '380px',
+}) {
   const containerRef   = useRef(null);
   const mapRef         = useRef(null);
   const pinRef         = useRef(null);   // marcador arrastável da ocorrência
   const marcadorGeoRef = useRef(null);   // marcador "sua localização"
+  const onEnderecoRef  = useRef(onEnderecoEncontrado);
 
   const [coordenadas,        setCoordenadas]        = useState(null);
   const [abaAtiva,           setAbaAtiva]           = useState('geo');
@@ -127,13 +140,22 @@ export default function MapaLocalizacao({ onChange, altura = '380px' }) {
   const geo   = useGeolocalizacao();
   const nomim = useBuscaEndereco();
 
+  useEffect(() => {
+    onEnderecoRef.current = onEnderecoEncontrado;
+  }, [onEnderecoEncontrado]);
+
   const mostrarStatus = (msg, tipo = 'info') => { setMsgStatus(msg); setTipoStatus(tipo); };
 
   // ── Inicializa o mapa ──────────────────────────────────────────────────────
   useEffect(() => {
     if (mapRef.current) return;
 
-    const map = L.map(containerRef.current, { zoomControl: false })
+    const map = L.map(containerRef.current, {
+      zoomControl: false,
+      maxBounds: SOROCABA_BOUNDS,
+      maxBoundsViscosity: 1,
+      minZoom: 12,
+    })
       .setView([CIDADE_PADRAO.latitude, CIDADE_PADRAO.longitude], CIDADE_PADRAO.zoom);
 
     mapRef.current = map;
@@ -153,8 +175,13 @@ export default function MapaLocalizacao({ onChange, altura = '380px' }) {
       colocarPin(e.latlng.lat, e.latlng.lng, map);
     });
 
-    // Tenta geolocalização automática silenciosa
-    obterGeolocalizacao(map, true);
+    // Ao editar, preserva a posição já registrada; em um novo relato, usa a geolocalização.
+    if (latitudeInicial != null && longitudeInicial != null) {
+      colocarPin(Number(latitudeInicial), Number(longitudeInicial), map);
+      voarPara(Number(latitudeInicial), Number(longitudeInicial), ZOOM_ENDERECO, map);
+    } else {
+      obterGeolocalizacao(map, true);
+    }
 
     return () => { map.remove(); mapRef.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -169,6 +196,10 @@ export default function MapaLocalizacao({ onChange, altura = '380px' }) {
   const colocarPin = useCallback((lat, lng, mapa) => {
     const m = mapa ?? mapRef.current;
     if (!m) return;
+    if (!ficaEmSorocaba(lat, lng)) {
+      mostrarStatus('Escolha um ponto dentro de Sorocaba.', 'erro');
+      return;
+    }
 
     if (pinRef.current) m.removeLayer(pinRef.current);
 
@@ -188,6 +219,35 @@ export default function MapaLocalizacao({ onChange, altura = '380px' }) {
     setCoordenadas(c);
     onChange?.(c.lat, c.lng);
   }, [onChange]);
+
+  // Identifica rua e bairro a partir do ponto marcado, sem exigir uma lista fixa de bairros.
+  useEffect(() => {
+    if (!coordenadas || !onEnderecoRef.current) return;
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${coordenadas.lat}&lon=${coordenadas.lng}`;
+        const res = await fetch(url, {
+          signal: controller.signal,
+          headers: { 'Accept-Language': 'pt-BR' },
+        });
+        if (!res.ok) return;
+        const resultado = await res.json();
+        const endereco = resultado.address ?? {};
+        const rua = [endereco.road, endereco.house_number].filter(Boolean).join(', ');
+        const bairro = endereco.suburb || endereco.neighbourhood || endereco.city_district || endereco.quarter || '';
+        onEnderecoRef.current?.({ endereco: rua || resultado.display_name || '', bairro });
+      } catch (erro) {
+        if (erro.name !== 'AbortError') console.warn('Não foi possível identificar o endereço do marcador.');
+      }
+    }, 350);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [coordenadas]);
 
   // ── Geolocalização ────────────────────────────────────────────────────────
   const obterGeolocalizacao = useCallback(async (mapa, silencioso = false) => {
@@ -235,6 +295,7 @@ export default function MapaLocalizacao({ onChange, altura = '380px' }) {
     if (isNaN(lat) || isNaN(lng)) return mostrarStatus('Insira coordenadas numéricas válidas.', 'erro');
     if (lat < -90  || lat > 90)  return mostrarStatus('Latitude deve estar entre -90 e 90.', 'erro');
     if (lng < -180 || lng > 180) return mostrarStatus('Longitude deve estar entre -180 e 180.', 'erro');
+    if (!ficaEmSorocaba(lat, lng)) return mostrarStatus('Insira coordenadas dentro de Sorocaba.', 'erro');
     colocarPin(lat, lng);
     voarPara(lat, lng, ZOOM_MANUAL);
     mostrarStatus('Localização manual aplicada!', 'ok');
@@ -324,17 +385,23 @@ export default function MapaLocalizacao({ onChange, altura = '380px' }) {
 
       {/* Busca de endereço */}
       {abaAtiva === 'busca' && (
-        <form onSubmit={buscarEndereco} className="flex gap-2">
+        <div className="flex gap-2" role="search">
           <input className="input flex-1"
             placeholder="Ex: Rua XV de Novembro, Sorocaba"
             value={buscaTexto}
-            onChange={e => { setBuscaTexto(e.target.value); nomim.setErro(''); }} />
-          <button type="submit" disabled={nomim.buscando || !buscaTexto.trim()}
+            onChange={e => { setBuscaTexto(e.target.value); nomim.setErro(''); }}
+            onKeyDown={e => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                buscarEndereco();
+              }
+            }} />
+          <button type="button" onClick={buscarEndereco} disabled={nomim.buscando || !buscaTexto.trim()}
             className="btn-primary px-4 flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50">
             {nomim.buscando ? <Spinner /> : <i className="fa-solid fa-magnifying-glass" />}
             {nomim.buscando ? 'Buscando...' : 'Buscar'}
           </button>
-        </form>
+        </div>
       )}
 
       {nomim.erro && (
@@ -383,7 +450,7 @@ export default function MapaLocalizacao({ onChange, altura = '380px' }) {
       <div
         ref={containerRef}
         style={{ height: altura, width: '100%', zIndex: 0 }}
-        className="rounded-xl overflow-hidden border border-slate-200"
+        className="relative isolate z-0 rounded-xl overflow-hidden border border-slate-200"
       />
 
       {/* Coordenadas selecionadas */}

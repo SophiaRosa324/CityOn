@@ -4,6 +4,7 @@ const crypto   = require('crypto');
 const { Usuario, Ocorrencia, AuditoriaLogin } = require('../models');
 const logger   = require('../utils/logger');
 const email    = require('../utils/email');
+const { firebaseAuth } = require('../config/firebaseAdmin');
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -147,9 +148,10 @@ exports.login = async (req, res) => {
 
     const usuario = await Usuario.findOne({ where: { email: emailInput.toLowerCase().trim() } });
 
-    // Proteção: garante que senha_hash existe no banco
-    if (!usuario.senha_hash) {
-      logger.error('Login: senha_hash ausente para usuario', { id: usuario.id });
+    // Mantém a mesma resposta para e-mail inexistente e credenciais inválidas.
+    // Também evita acessar senha_hash quando nenhum usuário foi encontrado.
+    if (!usuario || !usuario.senha_hash) {
+      if (usuario) logger.error('Login: senha_hash ausente para usuario', { id: usuario.id });
       return res.status(401).json({ erro: 'Credenciais invalidas.' });
     }
 
@@ -183,6 +185,69 @@ exports.login = async (req, res) => {
   } catch (err) {
     logger.error('Erro no login', { erro: err.message });
     res.status(500).json({ erro: 'Erro ao processar login.' });
+  }
+};
+
+// ── POST /api/auth/google ───────────────────────────────────────────────────
+// O navegador envia somente um ID token do Firebase. A identidade é validada
+// aqui no servidor antes de qualquer conta local ser criada ou vinculada.
+exports.loginGoogle = async (req, res) => {
+  const ip = getIP(req);
+  const user_agent = req.headers['user-agent'] || '';
+
+  try {
+    const { idToken } = req.body;
+    if (!idToken) return res.status(400).json({ erro: 'Token do Google não fornecido.' });
+
+    const auth = firebaseAuth();
+    if (!auth) {
+      logger.error('Login Google indisponível: credenciais Firebase ausentes.');
+      return res.status(503).json({ erro: 'Login com Google ainda não está configurado.' });
+    }
+
+    const dados = await auth.verifyIdToken(idToken);
+    if (dados.firebase?.sign_in_provider !== 'google.com' || !dados.email || !dados.email_verified) {
+      return res.status(401).json({ erro: 'Não foi possível confirmar a conta Google.' });
+    }
+
+    const emailGoogle = dados.email.toLowerCase().trim();
+    const nomeGoogle = (dados.name || emailGoogle.split('@')[0]).trim().slice(0, 150) || 'Cidadão CityOn';
+    const avatarGoogle = dados.picture?.slice(0, 500) || null;
+    let usuario = await Usuario.findOne({ where: { email: emailGoogle } });
+
+    if (!usuario) {
+      // A coluna continua obrigatória para compatibilidade com o login local.
+      // A senha aleatória nunca é exposta e não permite login sem redefinição.
+      const senha_hash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 12);
+      usuario = await Usuario.create({
+        nome: nomeGoogle,
+        email: emailGoogle,
+        senha_hash,
+        email_verificado: true,
+        avatar_url: avatarGoogle,
+      });
+      logger.info('Novo usuário registrado com Google', { id: usuario.id, email: usuario.email });
+    } else {
+      await usuario.update({
+        email_verificado: true,
+        avatar_url: usuario.avatar_url || avatarGoogle,
+        ultimo_acesso: new Date(),
+        ultimo_ip: ip,
+      });
+    }
+
+    await AuditoriaLogin.create({
+      usuario_id: usuario.id, email: emailGoogle, ip, user_agent, sucesso: true,
+    }).catch(() => {});
+
+    const token = gerarToken(usuario);
+    res.json({
+      token,
+      usuario: { id: usuario.id, nome: usuario.nome, email: usuario.email, papel: usuario.papel },
+    });
+  } catch (err) {
+    logger.warn('Falha no login com Google', { erro: err.message });
+    res.status(401).json({ erro: 'Não foi possível validar o login com Google.' });
   }
 };
 

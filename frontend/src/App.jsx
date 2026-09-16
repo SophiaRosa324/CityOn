@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider }  from './contexts/AuthContext';
 import Navbar            from './components/Navbar';
@@ -10,13 +11,15 @@ import Cadastro          from './pages/Cadastro';
 import VerificarEmail    from './pages/VerificarEmail';
 import EsqueciSenha      from './pages/EsqueciSenha';
 import RedefinirSenha    from './pages/RedefinirSenha';
-import Registrar         from './pages/Registrar';
-import Mapa              from './pages/Mapa';
-import Dashboard         from './pages/Dashboard';
-import Admin             from './pages/Admin';
 import Perfil            from './pages/Perfil';
-import OcorrenciaDetalhe from './pages/OcorrenciaDetalhe';
 import NotFound          from './pages/NotFound';
+
+// Páginas com mapas, gráficos ou exportações são baixadas apenas quando acessadas.
+const Registrar = lazy(() => import('./pages/Registrar'));
+const Mapa = lazy(() => import('./pages/Mapa'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Admin = lazy(() => import('./pages/Admin'));
+const OcorrenciaDetalhe = lazy(() => import('./pages/OcorrenciaDetalhe'));
 
 export default function App() {
   return (
@@ -25,34 +28,36 @@ export default function App() {
         <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800 transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100">
           <Navbar />
           <main className="flex-1">
-            <Routes>
-              {/* Publicas */}
-              <Route path="/"                  element={<Home />} />
-              <Route path="/login"             element={<Login />} />
-              <Route path="/cadastro"          element={<Cadastro />} />
-              <Route path="/verificar-email"   element={<VerificarEmail />} />
-              <Route path="/esqueci-senha"     element={<EsqueciSenha />} />
-              <Route path="/redefinir-senha"   element={<RedefinirSenha />} />
-              <Route path="/mapa"              element={<Mapa />} />
-              <Route path="/dashboard"         element={<Dashboard />} />
-              <Route path="/ocorrencia/:id"    element={<OcorrenciaDetalhe />} />
+            <Suspense fallback={<div className="mx-auto max-w-7xl px-4 py-12 text-center text-slate-500">Carregando…</div>}>
+              <Routes>
+                {/* Publicas */}
+                <Route path="/"                  element={<Home />} />
+                <Route path="/login"             element={<Login />} />
+                <Route path="/cadastro"          element={<Cadastro />} />
+                <Route path="/verificar-email"   element={<VerificarEmail />} />
+                <Route path="/esqueci-senha"     element={<EsqueciSenha />} />
+                <Route path="/redefinir-senha"   element={<RedefinirSenha />} />
+                <Route path="/mapa"              element={<Mapa />} />
+                <Route path="/dashboard"         element={<Dashboard />} />
+                <Route path="/ocorrencia/:id"    element={<OcorrenciaDetalhe />} />
 
-              {/* Requer login */}
-              <Route path="/registrar" element={
-                <ProtectedRoute><Registrar /></ProtectedRoute>
-              } />
-              <Route path="/perfil" element={
-                <ProtectedRoute><Perfil /></ProtectedRoute>
-              } />
+                {/* Requer login */}
+                <Route path="/registrar" element={
+                  <ProtectedRoute><Registrar /></ProtectedRoute>
+                } />
+                <Route path="/perfil" element={
+                  <ProtectedRoute><Perfil /></ProtectedRoute>
+                } />
 
-              {/* Requer admin */}
-              <Route path="/admin" element={
-                <ProtectedRoute adminOnly><Admin /></ProtectedRoute>
-              } />
+                {/* Requer admin */}
+                <Route path="/admin" element={
+                  <ProtectedRoute adminOnly><Admin /></ProtectedRoute>
+                } />
 
-              {/* 404 */}
-              <Route path="*" element={<NotFound />} />
-            </Routes>
+                {/* 404 */}
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </Suspense>
           </main>
           <Footer />
         </div>

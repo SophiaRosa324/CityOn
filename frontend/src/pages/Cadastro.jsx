@@ -1,6 +1,9 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import { useAuth } from '../contexts/AuthContext';
+import GoogleAuthButton from '../components/GoogleAuthButton';
+import { firebaseConfigurado } from '../services/firebase';
 
 // Verifica forca da senha
 function avaliarSenha(senha) {
@@ -19,6 +22,8 @@ function avaliarSenha(senha) {
 }
 
 export default function Cadastro() {
+  const nav = useNavigate();
+  const { login } = useAuth();
   const [form,     setForm]     = useState({ nome: '', email: '', senha: '', confirmar: '' });
   const [erro,     setErro]     = useState('');
   const [loading,  setLoading]  = useState(false);
@@ -61,6 +66,12 @@ export default function Cadastro() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const loginComGoogle = async (idToken) => {
+    const { data } = await api.post('/auth/google', { idToken });
+    login(data.token, data.usuario);
+    nav(['admin', 'super_admin'].includes(data.usuario.papel) ? '/admin' : '/');
   };
 
   // Tela de sucesso apos cadastro
@@ -117,6 +128,13 @@ export default function Cadastro() {
             <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl mb-4">
               {erro}
             </div>
+          )}
+
+          {firebaseConfigurado && (
+            <>
+              <GoogleAuthButton onAuthenticated={loginComGoogle} />
+              <div className="my-5 flex items-center gap-3 text-xs text-slate-400 before:h-px before:flex-1 before:bg-slate-200 after:h-px after:flex-1 after:bg-slate-200 dark:before:bg-slate-700 dark:after:bg-slate-700">ou cadastre-se com e-mail</div>
+            </>
           )}
 
           <form onSubmit={submit} className="space-y-4">
