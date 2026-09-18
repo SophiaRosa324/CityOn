@@ -28,7 +28,9 @@ const logger = createLogger({
   ],
 });
 
-// Em desenvolvimento, também loga no console com formato legível
+// Também loga no console (stdout/stderr). Em produção isso é essencial:
+// plataformas como o Render capturam e exibem stdout/stderr no painel de
+// logs, mas não têm acesso aos arquivos gravados em disco pelo Winston.
 if (process.env.NODE_ENV !== 'production') {
   logger.add(new transports.Console({
     format: format.combine(
@@ -38,6 +40,10 @@ if (process.env.NODE_ENV !== 'production') {
         return `${timestamp} [${level}]: ${message}${extra}`;
       })
     ),
+  }));
+} else {
+  logger.add(new transports.Console({
+    format: format.combine(format.timestamp(), format.json()),
   }));
 }
 

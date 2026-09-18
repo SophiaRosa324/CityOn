@@ -12,6 +12,12 @@ require('./src/models');
 
 const app = express();
 
+// ── Proxy reverso (Render/Vercel) ────────────────────────────
+// Necessário para req.ip funcionar corretamente e para o
+// express-rate-limit não lançar ERR_ERL_UNEXPECTED_X_FORWARDED_FOR
+// quando o header X-Forwarded-For chega do proxy do Render.
+app.set('trust proxy', 1);
+
 // ── Segurança HTTP ───────────────────────────────────────────
 app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' }, // permite servir imagens
