@@ -26,12 +26,33 @@ app.use(helmet({
 }));
 
 // ── CORS ─────────────────────────────────────────────────────
-const origens = process.env.CORS_ORIGIN
-  ? process.env.CORS_ORIGIN.split(',')
+const origensFixas = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(',').map((o) => o.trim())
   : ['http://localhost:5173'];
 
+// Cada deploy de preview da Vercel gera uma URL com um hash aleatório
+// (ex: city-l5rvrziok-sophiarosa324s-projects.vercel.app), então uma
+// lista fixa nunca cobre os próximos previews. Esse regex aceita
+// qualquer preview do MESMO projeto Vercel, mantendo os outros domínios
+// bloqueados. Ajuste o "city" e o "sophiarosa324s-projects" abaixo se o
+// nome do projeto ou o slug do time mudarem na Vercel.
+const previewVercelRegex = /^https:\/\/city-[a-z0-9]+-sophiarosa324s-projects\.vercel\.app$/;
+
+function origemPermitida(origin) {
+  if (!origin) return true; // requisições sem Origin (ex: curl, health checks)
+  if (origensFixas.includes(origin)) return true;
+  if (previewVercelRegex.test(origin)) return true;
+  return false;
+}
+
 app.use(cors({
-  origin: process.env.NODE_ENV === 'production' ? origens : '*',
+  origin: process.env.NODE_ENV === 'production'
+    ? (origin, callback) => {
+        if (origemPermitida(origin)) return callback(null, true);
+        logger.warn('CORS bloqueado', { origin });
+        return callback(new Error('Não permitido pelo CORS'));
+      }
+    : '*',
   methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
@@ -61,6 +82,9 @@ app.use((err, _req, res, _next) => {
     return res.status(400).json({ erro: 'Máximo 5 arquivos por envio.' });
   if (err.message?.includes('imagem'))
     return res.status(400).json({ erro: err.message });
+
+  if (err.message === 'Não permitido pelo CORS')
+    return res.status(403).json({ erro: 'Origem não autorizada.' });
 
   logger.error('Erro não tratado', { erro: err.message, stack: err.stack });
   res.status(500).json({ erro: 'Erro interno do servidor.' });
