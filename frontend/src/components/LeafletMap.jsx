@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import { SOROCABA_BOUNDS } from '../config/geografia';
 
 // Fix default icon paths (problema conhecido com Vite + Leaflet)
