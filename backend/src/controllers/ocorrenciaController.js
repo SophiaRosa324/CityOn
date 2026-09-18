@@ -144,7 +144,7 @@ exports.criar = async (req, res) => {
     if (req.files?.length) {
       const imgs = req.files.map((f) => ({
         ocorrencia_id: ocorrencia.id,
-        url: `/uploads/${f.filename}`,
+        url: f.publicUrl,
       }));
       await Imagem.bulkCreate(imgs);
     }

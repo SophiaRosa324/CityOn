@@ -82,11 +82,11 @@ CREATE TABLE IF NOT EXISTS "Usuarios" (
   atualizado_em TIMESTAMPTZ  DEFAULT NOW()
 );
 
--- Admin do sistema padrao  (senha: password)
-INSERT INTO "Usuarios" (nome, email, senha_hash, papel) VALUES
+-- Admin do sistema padrao  (senha: CityOnAdmin2026! — TROQUE apos o primeiro login)
+INSERT INTO "Usuarios" (nome, email, senha_hash, papel, email_verificado) VALUES
   ('Administrador do Sistema', 'admin@cidadeativa.com',
-   '$2b$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uZpfsug3u',
-   'super_admin')
+   '$2a$12$2NoMXut.F3IWWxt0/U51we3DX6IXcW3i19yGq64MBOYLQ.KgzONP.',
+   'super_admin', true)
 ON CONFLICT (email) DO NOTHING;
 
 -- ------------------------------------------------------------
