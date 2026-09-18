@@ -62,9 +62,9 @@ export default function Mapa() {
         ))}
       </div>
 
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
         {/* Mapa */}
-        <div className="flex-1 relative">
+        <div className="relative h-[42vh] shrink-0 md:h-auto md:flex-1">
           <LeafletMap
             markers={markers}
             onMarkerClick={handleMarkerClick}
@@ -78,7 +78,7 @@ export default function Mapa() {
         </div>
 
         {/* Sidebar */}
-        <div className="w-80 bg-white border-l border-slate-200 flex flex-col overflow-hidden shrink-0">
+        <div className="w-full md:w-80 bg-white border-t md:border-t-0 md:border-l border-slate-200 flex flex-col overflow-hidden flex-1 md:flex-none min-h-0">
           {selected ? (
             /* Detalhe rápido */
             <div className="p-4 overflow-y-auto">

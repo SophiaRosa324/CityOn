@@ -64,7 +64,18 @@ export default function LeafletMap({
       });
     }
 
-    return () => { map.remove(); mapRef.current = null; };
+    // Recalcula o tamanho do mapa sempre que o container mudar de tamanho
+    // (rotação do celular, sidebar abrindo/fechando, layout responsivo, etc.)
+    const resizeObserver = new ResizeObserver(() => {
+      map.invalidateSize();
+    });
+    resizeObserver.observe(containerRef.current);
+
+    return () => {
+      resizeObserver.disconnect();
+      map.remove();
+      mapRef.current = null;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
