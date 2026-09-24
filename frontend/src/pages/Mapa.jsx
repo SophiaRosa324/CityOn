@@ -48,14 +48,14 @@ export default function Mapa() {
   return (
     <div className="flex flex-col" style={{ height: 'calc(100vh - 64px)' }}>
       {/* Tabs de filtro */}
-      <div className="bg-white border-b border-slate-200 px-4 flex gap-0.5 overflow-x-auto shrink-0">
+      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 px-4 flex gap-0.5 overflow-x-auto shrink-0">
         {TABS.map(t => (
           <button key={t.value}
             onClick={() => setTab(t.value)}
             className={`px-4 py-3 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
               tab === t.value
                 ? 'border-brand text-brand'
-                : 'border-transparent text-slate-500 hover:text-slate-800'
+                : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'
             }`}>
             {t.label}
           </button>
@@ -71,19 +71,19 @@ export default function Mapa() {
             height="100%"
           />
           {loading && (
-            <div className="absolute inset-0 bg-white/60 flex items-center justify-center z-10">
-              <span className="text-slate-500 text-sm animate-pulse">Carregando…</span><span className="text-slate-500 text-sm flex items-center gap-2"><i className="fa-solid fa-circle-notch fa-spin" /> Carregando…</span>
+            <div className="absolute inset-0 bg-white/60 dark:bg-slate-900/70 flex items-center justify-center z-10">
+              <span className="text-slate-500 dark:text-slate-300 text-sm flex items-center gap-2"><i className="fa-solid fa-circle-notch fa-spin" /> Carregando…</span>
             </div>
           )}
         </div>
 
         {/* Sidebar */}
-        <div className="w-full md:w-80 bg-white border-t md:border-t-0 md:border-l border-slate-200 flex flex-col overflow-hidden flex-1 md:flex-none min-h-0">
+        <div className="w-full md:w-80 bg-white dark:bg-slate-900 border-t md:border-t-0 md:border-l border-slate-200 dark:border-slate-700 flex flex-col overflow-hidden flex-1 md:flex-none min-h-0">
           {selected ? (
             /* Detalhe rápido */
             <div className="p-4 overflow-y-auto">
               <button onClick={() => setSelected(null)}
-                className="text-xs text-slate-500 hover:text-slate-800 mb-3">
+                className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 mb-3">
                 ← Voltar lista
               </button>
               {selected.imagens?.[0] && (
@@ -91,16 +91,16 @@ export default function Mapa() {
                   className="w-full h-40 object-cover rounded-xl mb-3" />
               )}
               <StatusBadge nome={selected.status?.nome} />
-              <h3 className="font-bold text-slate-900 mt-2 mb-1 text-sm">{selected.titulo}</h3>
-              <p className="text-xs text-slate-500">
+              <h3 className="font-bold text-slate-900 dark:text-white mt-2 mb-1 text-sm">{selected.titulo}</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 {selected.categoria?.icone} {selected.categoria?.nome}
                 {selected.bairro && <> · {selected.bairro.nome}</>}
               </p>
               {selected.descricao && (
-                <p className="text-sm text-slate-600 mt-2 line-clamp-3">{selected.descricao}</p>
+                <p className="text-sm text-slate-600 dark:text-slate-300 mt-2 line-clamp-3">{selected.descricao}</p>
               )}
               {selected.endereco && (
-                <p className="text-xs text-slate-400 mt-2 flex items-center gap-1"><i className="fa-solid fa-location-dot" /> {selected.endereco}</p>
+                <p className="text-xs text-slate-400 dark:text-slate-500 mt-2 flex items-center gap-1"><i className="fa-solid fa-location-dot" /> {selected.endereco}</p>
               )}
               <Link to={`/ocorrencia/${selected.id}`}
                 className="btn-outline text-sm w-full block text-center mt-4">
@@ -110,18 +110,18 @@ export default function Mapa() {
           ) : (
             /* Lista */
             <div className="flex flex-col h-full">
-              <div className="px-4 py-3 border-b border-slate-100 text-xs text-slate-500 font-medium">
+              <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400 font-medium">
                 {ocorrencias.length} ocorrências · clique no mapa ou na lista
               </div>
               <div className="overflow-y-auto flex-1">
                 {ocorrencias.slice(0, 50).map(o => (
                   <button key={o.id} onClick={() => setSelected(o)}
-                    className="w-full text-left px-4 py-3 border-b border-slate-50 hover:bg-blue-50 transition-colors">
+                    className="w-full text-left px-4 py-3 border-b border-slate-50 dark:border-slate-800 hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors">
                     <div className="flex items-start justify-between gap-2">
-                      <p className="text-sm font-medium text-slate-900 line-clamp-1 flex-1">{o.titulo}</p>
+                      <p className="text-sm font-medium text-slate-900 dark:text-white line-clamp-1 flex-1">{o.titulo}</p>
                       <StatusBadge nome={o.status?.nome} />
                     </div>
-                    <p className="text-xs text-slate-400 mt-0.5">
+                    <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
                       {o.categoria?.icone} {o.categoria?.nome}
                       {o.bairro && <> · {o.bairro.nome}</>}
                     </p>
