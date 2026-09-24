@@ -289,16 +289,16 @@ export default function Admin() {
   };
 
   const Paginacao = ({ page, total, limit = 15, onChange }) => (
-    <div className="px-4 py-3 border-t border-slate-100 flex items-center justify-between text-sm text-slate-600">
+    <div className="px-4 py-3 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between text-sm text-slate-600 dark:text-slate-300">
       <span>{total} registros</span>
       <div className="flex gap-2">
         <button disabled={page === 1} onClick={() => onChange(page - 1)}
-          className="flex items-center gap-1.5 px-3 py-1 rounded border border-slate-200 disabled:opacity-40 hover:bg-slate-50">
+          className="flex items-center gap-1.5 px-3 py-1 rounded border border-slate-200 dark:border-slate-700 disabled:opacity-40 hover:bg-slate-50 dark:hover:bg-slate-800">
           <i className="fa-solid fa-chevron-left text-xs" /> Anterior
           </button>
         <span className="px-3 py-1">Página {page}</span>
         <button disabled={page * limit >= total} onClick={() => onChange(page + 1)}
-          className="flex items-center gap-1.5 px-3 py-1 rounded border border-slate-200 disabled:opacity-40 hover:bg-slate-50">
+          className="flex items-center gap-1.5 px-3 py-1 rounded border border-slate-200 dark:border-slate-700 disabled:opacity-40 hover:bg-slate-50 dark:hover:bg-slate-800">
           Próxima <i className="fa-solid fa-chevron-right text-xs" />
           </button>
       </div>
@@ -307,8 +307,8 @@ export default function Admin() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
-      <h1 className="text-2xl font-bold text-slate-900 mb-1">Painel Administrativo</h1>
-      <p className="text-sm text-slate-500 mb-8">Gerencie ocorrências, usuários e auditoria.</p>
+      <h1 className="text-2xl font-bold text-slate-900 dark:text-white mb-1">Painel Administrativo</h1>
+      <p className="text-sm text-slate-500 dark:text-slate-400 mb-8">Gerencie ocorrências, usuários e auditoria.</p>
 
       {/* Stats */}
       {stats && (
@@ -324,7 +324,7 @@ export default function Admin() {
       )}
 
       {/* Abas */}
-      <div className="flex gap-1 border-b border-slate-200 mb-6 flex-wrap">
+      <div className="flex gap-1 border-b border-slate-200 dark:border-slate-700 mb-6 flex-wrap">
         {[
           { key: 'ocorrencias', label: <><i className="fa-solid fa-clipboard-list mr-1.5" />Ocorrências</> },
           ...(isSuperAdmin ? [{ key: 'chamados', label: <><i className="fa-solid fa-inbox mr-1.5" />Chamados de Exclusão</> }] : []),
@@ -333,7 +333,7 @@ export default function Admin() {
         ].map(t => (  
           <button key={t.key} onClick={() => setAba(t.key)}
             className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
-              aba === t.key ? 'border-brand text-brand' : 'border-transparent text-slate-500 hover:text-slate-800'
+              aba === t.key ? 'border-brand text-brand' : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'
             }`}>
             {t.label}
           </button>
@@ -352,7 +352,7 @@ export default function Admin() {
                 <option value="">Todos os status</option>
                 {STATUS_LIST.map(s => <option key={s.id} value={s.id}>{s.nome}</option>)}
               </select>
-              <label className="flex items-center gap-2 text-sm text-slate-600 whitespace-nowrap cursor-pointer">
+              <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 whitespace-nowrap cursor-pointer">
                 <input type="checkbox" checked={incDeletadas}
                   onChange={e => { setIncDeletadas(e.target.checked); setPageOc(1); }}
                   className="rounded" />
@@ -363,7 +363,7 @@ export default function Admin() {
                   type="button"
                   onClick={() => exportarOcorrencias('excel')}
                   disabled={exportando}
-                  className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
+                  className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20"
                 >
                   <i className="fa-solid fa-file-excel" />
                   {exportando ? 'Exportando…' : 'Excel'}
@@ -372,7 +372,7 @@ export default function Admin() {
                   type="button"
                   onClick={() => exportarOcorrencias('pdf')}
                   disabled={exportando}
-                  className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 disabled:opacity-50"
+                  className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 disabled:opacity-50 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300 dark:hover:bg-red-500/20"
                 >
                   <i className="fa-solid fa-file-pdf" />
                   PDF
@@ -384,30 +384,30 @@ export default function Admin() {
           <div className="card overflow-hidden p-0">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="bg-slate-50 border-b border-slate-200">
+                <thead className="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
                   <tr>
                     {['#', 'Título', 'Categoria', 'Usuário', 'Data', 'Status', 'Ações'].map(h => (
-                      <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-slate-600 uppercase whitespace-nowrap">{h}</th>
+                      <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase whitespace-nowrap">{h}</th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
                 {loadingOc ? (
-                    <tr><td colSpan={7} className="text-center py-12 text-slate-400"><i className="fa-solid fa-circle-notch fa-spin mr-2" />Carregando…</td></tr>
+                    <tr><td colSpan={7} className="text-center py-12 text-slate-400 dark:text-slate-500"><i className="fa-solid fa-circle-notch fa-spin mr-2" />Carregando…</td></tr>
                     ) : ocorrencias.length === 0 ? (
-                    <tr><td colSpan={7} className="text-center py-12 text-slate-400">Nenhuma ocorrência encontrada.</td></tr>
+                    <tr><td colSpan={7} className="text-center py-12 text-slate-400 dark:text-slate-500">Nenhuma ocorrência encontrada.</td></tr>
                   ) : ocorrencias.map(o => (
-                    <tr key={o.id} className={`hover:bg-slate-*50 transition-colors ${o.deletado_em ? 'opacity-50' : ''}`}>
-                      <td className="px-4 py-3 text-slate-400 font-mono text-xs">#{o.id}</td>
+                    <tr key={o.id} className={`hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors ${o.deletado_em ? 'opacity-50' : ''}`}>
+                      <td className="px-4 py-3 text-slate-400 dark:text-slate-500 font-mono text-xs">#{o.id}</td>
                       <td className="px-4 py-3">
-                        <p className="font-medium text-slate-*900 max-w-xs truncate">{o.titulo}</p>
+                        <p className="font-medium text-slate-900 dark:text-white max-w-xs truncate">{o.titulo}</p>
                         {o.deletado_em && <span className="text-xs text-red-500">deletada</span>}
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-slate-600">
+                      <td className="px-4 py-3 whitespace-nowrap text-slate-600 dark:text-slate-300">
                         {o.categoria?.icone} {o.categoria?.nome}
                       </td>
-                      <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{o.usuario?.nome ?? '—'}</td>
-                      <td className="px-4 py-3 text-slate-500 whitespace-nowrap">
+                      <td className="px-4 py-3 text-slate-600 dark:text-slate-300 whitespace-nowrap">{o.usuario?.nome ?? '—'}</td>
+                      <td className="px-4 py-3 text-slate-500 dark:text-slate-400 whitespace-nowrap">
                         {new Date(o.criado_em).toLocaleDateString('pt-BR')}
                       </td>
                       <td className="px-4 py-3"><StatusBadge nome={o.status?.nome} /></td>
@@ -416,23 +416,23 @@ export default function Admin() {
                           {!o.deletado_em && (
                             <>
                               <button onClick={() => abrirModalStatus(o)}
-                                className="text-xs bg-blue-50 text-brand px-2 py-1 rounded hover:bg-brand hover:text-white transition-colors font-medium">
+                                className="text-xs bg-blue-50 dark:bg-blue-500/10 text-brand px-2 py-1 rounded hover:bg-brand hover:text-white transition-colors font-medium">
                                 Status
                               </button>
                               {isSuperAdmin ? (
                                 <>
                                   <button onClick={() => abrirModalEdit(o)}
-                                    className="text-xs bg-slate-100 text-slate-700 px-2 py-1 rounded hover:bg-slate-200 transition-colors font-medium">
+                                    className="text-xs bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 px-2 py-1 rounded hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors font-medium">
                                     Editar
                                   </button>
                                   <button onClick={() => deletarOcorrencia(o.id)}
-                                    className="text-xs bg-red-50 text-red-600 px-2 py-1 rounded hover:bg-red-100 transition-colors font-medium">
+                                    className="text-xs bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-300 px-2 py-1 rounded hover:bg-red-100 dark:hover:bg-red-500/20 transition-colors font-medium">
                                     Del
                                   </button>
                                 </>
                               ) : (
                                 <button onClick={() => solicitarExclusao(o)}
-                                  className="text-xs bg-amber-100 text-amber-700 px-2 py-1 rounded hover:bg-amber-200 transition-colors font-medium">
+                                  className="text-xs bg-amber-100 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 px-2 py-1 rounded hover:bg-amber-200 dark:hover:bg-amber-500/20 transition-colors font-medium">
                                   Chamado
                                 </button>
                               )}
@@ -455,43 +455,43 @@ export default function Admin() {
         <div className="card overflow-hidden p-0">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 border-b border-slate-200">
+              <thead className="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
                 <tr>
                   {['#', 'Ocorrência', 'Solicitante', 'Motivo', 'Status', 'Data', 'Ações'].map(h => (
-                    <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-slate-*600 uppercase whitespace-nowrap">{h}</th>
+                    <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-*100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
                 {loadingChamados ? (
-                  <tr><td colSpan={7} className="text-center py-12 text-slate-400">Carregando…</td></tr>
+                  <tr><td colSpan={7} className="text-center py-12 text-slate-400 dark:text-slate-500">Carregando…</td></tr>
                 ) : chamadosExclusao.length === 0 ? (
-                  <tr><td colSpan={7} className="text-center py-12 text-slate-400">Nenhum chamado pendente.</td></tr>
+                  <tr><td colSpan={7} className="text-center py-12 text-slate-400 dark:text-slate-500">Nenhum chamado pendente.</td></tr>
                 ) : chamadosExclusao.map(ch => (
-                  <tr key={ch.id} className="hover:bg-slate-*50 transition-colors">
-                    <td className="px-4 py-3 text-slate-400 font-mono text-xs">#{ch.id}</td>
+                  <tr key={ch.id} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                    <td className="px-4 py-3 text-slate-400 dark:text-slate-500 font-mono text-xs">#{ch.id}</td>
                     <td className="px-4 py-3">
-                      <div className="font-medium text-slate-*900">{ch.ocorrencia?.titulo ?? `Ocorrência #${ch.ocorrencia_id}`}</div>
-                      <div className="text-xs text-slate-*500">#{ch.ocorrencia_id}</div>
+                      <div className="font-medium text-slate-900 dark:text-white">{ch.ocorrencia?.titulo ?? `Ocorrência #${ch.ocorrencia_id}`}</div>
+                      <div className="text-xs text-slate-500 dark:text-slate-400">#{ch.ocorrencia_id}</div>
                     </td>
-                    <td className="px-4 py-3 text-slate-700">{ch.usuario?.nome ?? '—'}</td>
-                    <td className="px-4 py-3 text-slate-600 max-w-md">{ch.motivo}</td>
+                    <td className="px-4 py-3 text-slate-700 dark:text-slate-200">{ch.usuario?.nome ?? '—'}</td>
+                    <td className="px-4 py-3 text-slate-600 dark:text-slate-300 max-w-md">{ch.motivo}</td>
                     <td className="px-4 py-3">
                       <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ring-1 ring-inset ${
-                        ch.status === 'aprovado' ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : ch.status === 'rejeitado' ? 'bg-red-50 text-red-700 ring-red-200' : 'bg-amber-50 text-amber-700 ring-amber-200'
+                        ch.status === 'aprovado' ? 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30' : ch.status === 'rejeitado' ? 'bg-red-50 text-red-700 ring-red-200 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-500/30' : 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30'
                       }`}>
                         {ch.status === 'aprovado' ? 'Aprovado' : ch.status === 'rejeitado' ? 'Rejeitado' : 'Pendente'}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-slate-500 whitespace-nowrap">{new Date(ch.criado_em).toLocaleString('pt-BR')}</td>
+                    <td className="px-4 py-3 text-slate-500 dark:text-slate-400 whitespace-nowrap">{new Date(ch.criado_em).toLocaleString('pt-BR')}</td>
                     <td className="px-4 py-3">
                       {ch.status === 'aberto' ? (
                         <div className="flex gap-2">
-                          <button onClick={() => avaliarChamado(ch.id, 'aprovado')} className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded hover:bg-green-200 font-medium">Aprovar</button>
-                          <button onClick={() => avaliarChamado(ch.id, 'rejeitado')} className="text-xs bg-red-100 text-red-700 px-2 py-1 rounded hover:bg-red-200 font-medium">Rejeitar</button>
+                          <button onClick={() => avaliarChamado(ch.id, 'aprovado')} className="text-xs bg-green-100 dark:bg-green-500/10 text-green-700 dark:text-green-300 px-2 py-1 rounded hover:bg-green-200 dark:hover:bg-green-500/20 font-medium">Aprovar</button>
+                          <button onClick={() => avaliarChamado(ch.id, 'rejeitado')} className="text-xs bg-red-100 dark:bg-red-500/10 text-red-700 dark:text-red-300 px-2 py-1 rounded hover:bg-red-200 dark:hover:bg-red-500/20 font-medium">Rejeitar</button>
                         </div>
                       ) : (
-                        <span className="text-xs text-slate-400">Encerrado</span>
+                        <span className="text-xs text-slate-400 dark:text-slate-500">Encerrado</span>
                       )}
                     </td>
                   </tr>
@@ -513,24 +513,24 @@ export default function Admin() {
           <div className="card overflow-hidden p-0">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="bg-slate-*50 border-b border-slate-*200">
+                <thead className="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
                   <tr>
                     {['#', 'Nome', 'E-mail', 'Papel', 'Cadastro', 'Último acesso', 'IP', 'Ações'].map(h => (
-                      <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-slate-*600 uppercase whitespace-nowrap">{h}</th>
+                      <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase whitespace-nowrap">{h}</th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-*100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
                   {loadingUs ? (
-                    <tr><td colSpan={8} className="text-center py-12 text-slate-400">Carregando…</td></tr>
+                    <tr><td colSpan={8} className="text-center py-12 text-slate-400 dark:text-slate-500">Carregando…</td></tr>
                   ) : usuarios.map(u => (
-                    <tr key={u.id} className="hover:bg-slate-*50 transition-colors">
-                      <td className="px-4 py-3 text-slate-400 font-mono text-xs">#{u.id}</td>
-                      <td className="px-4 py-3 font-medium text-slate-*900">{u.nome}</td>
-                      <td className="px-4 py-3 text-slate-*600">{u.email}</td>
+                    <tr key={u.id} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                      <td className="px-4 py-3 text-slate-400 dark:text-slate-500 font-mono text-xs">#{u.id}</td>
+                      <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">{u.nome}</td>
+                      <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{u.email}</td>
                       <td className="px-4 py-3">
                       <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2 py-0.5 rounded-full ring-1 ring-inset ${
-                        u.papel === 'super_admin' ? 'bg-purple-50 text-purple-700 ring-purple-200' : u.papel === 'admin' ? 'bg-indigo-50 text-indigo-700 ring-indigo-200' : 'bg-blue-50 text-blue-700 ring-blue-200'
+                        u.papel === 'super_admin' ? 'bg-purple-50 text-purple-700 ring-purple-200 dark:bg-purple-500/10 dark:text-purple-300 dark:ring-purple-500/30' : u.papel === 'admin' ? 'bg-indigo-50 text-indigo-700 ring-indigo-200 dark:bg-indigo-500/10 dark:text-indigo-300 dark:ring-indigo-500/30' : 'bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-500/10 dark:text-blue-300 dark:ring-blue-500/30'
                         }`}>
                         {u.papel === 'super_admin'
                         ? <><i className="fa-solid fa-shield-halved" />Admin do Sistema</>
@@ -539,20 +539,20 @@ export default function Admin() {
                         : <><i className="fa-solid fa-user" />Cidadão</>}
                         </span>
                       </td> 
-                      <td className="px-4 py-3 text-slate-*500 whitespace-nowrap">
+                      <td className="px-4 py-3 text-slate-500 dark:text-slate-400 whitespace-nowrap">
                         {new Date(u.criado_em).toLocaleDateString('pt-BR')}
                       </td>
-                      <td className="px-4 py-3 text-slate-*500 whitespace-nowrap">
+                      <td className="px-4 py-3 text-slate-500 dark:text-slate-400 whitespace-nowrap">
                         {u.ultimo_acesso
                           ? new Date(u.ultimo_acesso).toLocaleDateString('pt-BR')
                           : '—'}
                       </td>
-                      <td className="px-4 py-3 text-slate-400 font-mono text-xs">
+                      <td className="px-4 py-3 text-slate-400 dark:text-slate-500 font-mono text-xs">
                         {u.ultimo_ip || '—'}
                       </td>
                       <td className="px-4 py-3">
                       <button onClick={() => alterarPapel(u.id, u.papel)}
-                        className="flex items-center gap-1.5 text-xs bg-slate-100 text-slate-700 px-2 py-1 rounded hover:bg-slate-200 font-medium transition-colors">
+                        className="flex items-center gap-1.5 text-xs bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 px-2 py-1 rounded hover:bg-slate-200 dark:hover:bg-slate-600 font-medium transition-colors">
                         <i className={`fa-solid ${u.papel === 'super_admin' ? 'fa-arrow-down' : 'fa-arrow-up'}`} />
                         {u.papel === 'super_admin' ? 'Rebaixar' : u.papel === 'admin' ? 'Promover' : 'Tornar admin'}
                       </button>
@@ -582,32 +582,32 @@ export default function Admin() {
           <div className="card overflow-hidden p-0">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="bg-slate-*50 border-b border-slate-*200">
+                <thead className="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
                   <tr>
                     {['Data/Hora', 'E-mail', 'Resultado', 'IP', 'Navegador'].map(h => (
-                      <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-slate-*600 uppercase whitespace-nowrap">{h}</th>
+                      <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase whitespace-nowrap">{h}</th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-*100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
                   {loadingAu ? (
-                    <tr><td colSpan={5} className="text-center py-12 text-slate-400">Carregando…</td></tr>
+                    <tr><td colSpan={5} className="text-center py-12 text-slate-400 dark:text-slate-500">Carregando…</td></tr>
                   ) : auditoria.map(a => (
-                    <tr key={a.id} className="hover:bg-slate-*50 transition-colors">
-                      <td className="px-4 py-3 text-slate-*500 whitespace-nowrap text-xs">
+                    <tr key={a.id} className="hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                      <td className="px-4 py-3 text-slate-500 dark:text-slate-400 whitespace-nowrap text-xs">
                         {new Date(a.criado_em).toLocaleString('pt-BR')}
                       </td>
-                      <td className="px-4 py-3 text-slate-*700">{a.email}</td>
+                      <td className="px-4 py-3 text-slate-700 dark:text-slate-200">{a.email}</td>
                       <td className="px-4 py-3">
                       <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2 py-0.5 rounded-full ring-1 ring-inset ${
-                        a.sucesso ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-red-50 text-red-700 ring-red-200'
+                        a.sucesso ? 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30' : 'bg-red-50 text-red-700 ring-red-200 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-500/30'
                         }`}>
                         <i className={`fa-solid ${a.sucesso ? 'fa-circle-check' : 'fa-circle-xmark'}`} />
                         {a.sucesso ? 'Sucesso' : 'Falha'}
                       </span>
                       </td>
-                      <td className="px-4 py-3 text-slate-400 font-mono text-xs">{a.ip || '—'}</td>
-                      <td className="px-4 py-3 text-slate-400 text-xs max-w-xs truncate">
+                      <td className="px-4 py-3 text-slate-400 dark:text-slate-500 font-mono text-xs">{a.ip || '—'}</td>
+                      <td className="px-4 py-3 text-slate-400 dark:text-slate-500 text-xs max-w-xs truncate">
                         {a.user_agent || '—'}
                       </td>
                     </tr>
@@ -623,17 +623,17 @@ export default function Admin() {
       {/* ── Modal de Status ── */}
       {modalStatus && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
-            <h2 className="font-bold text-slate-*900 mb-1">Atualizar status</h2>
-            <p className="text-sm text-slate-*500 mb-5 line-clamp-2">{modalStatus.titulo}</p>
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-md p-6">
+            <h2 className="font-bold text-slate-900 dark:text-white mb-1">Atualizar status</h2>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mb-5 line-clamp-2">{modalStatus.titulo}</p>
             <div className="grid grid-cols-2 gap-2 mb-4">
               {STATUS_LIST.map(s => (
                 <button key={s.id} type="button"
                   onClick={() => setNovoStatus(String(s.id))}
                   className={`p-3 rounded-xl border-2 text-sm font-medium transition-all ${
                     novoStatus === String(s.id)
-                      ? 'border-brand bg-blue-50 text-brand'
-                      : 'border-slate-*200 text-slate-*700 hover:border-slate-*300'
+                      ? 'border-brand bg-blue-50 dark:bg-blue-500/10 text-brand'
+                      : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600'
                   }`}>
                   <StatusBadge nome={s.nome} />
                 </button>
@@ -658,8 +658,8 @@ export default function Admin() {
       {/* ── Modal de Edição ── */}
       {modalEdit && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
-            <h2 className="font-bold text-slate-*900 mb-4">Editar ocorrência #{modalEdit.id}</h2>
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
+            <h2 className="font-bold text-slate-900 dark:text-white mb-4">Editar ocorrência #{modalEdit.id}</h2>
             <div className="space-y-4">
               <div>
                 <label className="label">Título</label>
