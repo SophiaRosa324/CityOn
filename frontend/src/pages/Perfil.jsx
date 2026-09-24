@@ -68,7 +68,7 @@ export default function Perfil() {
   };
 
   if (loading) return (
-    <div className="flex items-center justify-center h-64 text-slate-400">Carregando…</div>
+    <div className="flex items-center justify-center h-64 text-slate-400 dark:text-slate-500">Carregando…</div>
   );
 
   const resolvidos    = ocorrencias.filter(o => o.status_id === 4).length;
@@ -88,16 +88,18 @@ export default function Perfil() {
           {u?.nome?.[0]}
         </div>
         <div className="flex-1 min-w-0">
-          <h1 className="text-xl font-bold text-slate-900 truncate">{u?.nome}</h1>
-          <p className="text-sm text-slate-500 truncate">{u?.email}</p>
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white truncate">{u?.nome}</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 truncate">{u?.email}</p>
           <div className="flex items-center gap-2 mt-1 flex-wrap">
             <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
-              isAdmin ? 'bg-purple-50 text-purple-700 ring-1 ring-inset ring-purple-200' : 'bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-200'
+              isAdmin
+                ? 'bg-purple-50 text-purple-700 ring-1 ring-inset ring-purple-200 dark:bg-purple-500/10 dark:text-purple-300 dark:ring-purple-500/30'
+                : 'bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-200 dark:bg-blue-500/10 dark:text-blue-300 dark:ring-blue-500/30'
             }`}>
               {isAdmin ? <><i className="fa-solid fa-shield-halved mr-1.5" />{papelLabel}</> : <><i className="fa-solid fa-user mr-1.5" />Cidadão</>}
             </span>
             {perfil?.usuario?.ultimo_acesso && (
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-slate-400 dark:text-slate-500">
                 Último acesso: {new Date(perfil.usuario.ultimo_acesso).toLocaleDateString('pt-BR')}
               </span>
             )}
@@ -112,10 +114,10 @@ export default function Perfil() {
       {/* ── Formulário de edição ────────────────────────────── */}
       {editando && (
         <div className="card mb-8 space-y-4">
-          <h2 className="font-semibold text-slate-900">Editar perfil</h2>
+          <h2 className="font-semibold text-slate-900 dark:text-white">Editar perfil</h2>
 
-          {erroForm && <div className="bg-red-50 text-red-700 text-sm px-3 py-2 rounded-lg">{erroForm}</div>}
-          {msg      && <div className="bg-green-50 text-green-700 text-sm px-3 py-2 rounded-lg">{msg}</div>}
+          {erroForm && <div className="bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300 text-sm px-3 py-2 rounded-lg">{erroForm}</div>}
+          {msg      && <div className="bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300 text-sm px-3 py-2 rounded-lg">{msg}</div>}
 
           <div>
             <label className="label">Nome</label>
@@ -123,7 +125,7 @@ export default function Perfil() {
               onChange={e => setFormPerfil(p => ({ ...p, nome: e.target.value }))} />
           </div>
 
-          <p className="text-xs text-slate-500 font-medium pt-2 border-t border-slate-100">
+          <p className="text-xs text-slate-500 dark:text-slate-400 font-medium pt-2 border-t border-slate-100 dark:border-slate-700">
             Alterar senha (deixe em branco para manter a atual)
           </p>
 
@@ -155,7 +157,7 @@ export default function Perfil() {
       )}
 
       {msg && !editando && (
-        <div className="bg-green-50 text-green-700 text-sm px-4 py-3 rounded-lg mb-6">{msg}</div>
+        <div className="bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300 text-sm px-4 py-3 rounded-lg mb-6">{msg}</div>
       )}
 
       {/* ── Stats pessoais ──────────────────────────────────── */}
@@ -168,7 +170,7 @@ export default function Perfil() {
 
       {/* ── Abas ocorrências / favoritos ────────────────────── */}
       <div className="card overflow-hidden p-0">
-        <div className="flex border-b border-slate-100">
+        <div className="flex border-b border-slate-100 dark:border-slate-700">
           {[
             { key: 'ocorrencias', label: <><i className="fa-solid fa-clipboard-list mr-1.5" />Minhas ocorrências ({ocorrencias.length})</> },
             { key: 'favoritos',   label: <><i className="fa-solid fa-star mr-1.5" />Favoritos ({favoritos.length})</> },
@@ -176,8 +178,8 @@ export default function Perfil() {
             <button key={t.key} onClick={() => setAba(t.key)}
               className={`flex-1 py-3 text-sm font-medium transition-colors ${
                 aba === t.key
-                  ? 'text-brand border-b-2 border-brand bg-blue-50'
-                  : 'text-slate-500 hover:text-slate-800'
+                  ? 'text-brand border-b-2 border-brand bg-blue-50 dark:bg-blue-500/10'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'
               }`}>
               {t.label}
             </button>
@@ -185,8 +187,8 @@ export default function Perfil() {
         </div>
 
         {listaAtiva.length === 0 ? (
-          <div className="text-center py-14 text-slate-400">
-            <i className={`fa-solid ${aba === 'favoritos' ? 'fa-star text-amber-300' : 'fa-inbox text-slate-300'} text-4xl mb-3 block`} />
+          <div className="text-center py-14 text-slate-400 dark:text-slate-500">
+            <i className={`fa-solid ${aba === 'favoritos' ? 'fa-star text-amber-300' : 'fa-inbox text-slate-300 dark:text-slate-600'} text-4xl mb-3 block`} />
             <p className="mb-4">
               {aba === 'favoritos'
                 ? 'Você ainda não favoritou nenhuma ocorrência.'
@@ -197,21 +199,21 @@ export default function Perfil() {
             )}
           </div>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-slate-100 dark:divide-slate-700">
             {listaAtiva.filter(Boolean).map(o => (
               <Link key={o.id} to={`/ocorrencia/${o.id}`}
-                className="flex items-center gap-4 px-5 py-4 hover:bg-slate-50 transition-colors">
+                className="flex items-center gap-4 px-5 py-4 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
                 {o.imagens?.[0] ? (
                   <img src={o.imagens[0].url} alt=""
                     className="w-12 h-12 rounded-lg object-cover flex-shrink-0" />
                 ) : (
-                  <div className="w-12 h-12 rounded-lg bg-slate-100 flex items-center justify-center text-2xl flex-shrink-0">
+                  <div className="w-12 h-12 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-2xl flex-shrink-0">
                     {o.categoria?.icone}
                   </div>
                 )}
                 <div className="flex-1 min-w-0">
-                  <p className="font-medium text-slate-900 truncate">{o.titulo}</p>
-                  <p className="text-xs text-slate-500">
+                  <p className="font-medium text-slate-900 dark:text-white truncate">{o.titulo}</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     {o.categoria?.nome}
                     {o.bairro && <> · {o.bairro.nome}</>}
                     {' · '}{new Date(o.criado_em).toLocaleDateString('pt-BR')}
@@ -224,7 +226,7 @@ export default function Perfil() {
         )}
 
         {aba === 'ocorrencias' && ocorrencias.length > 0 && (
-          <div className="px-5 py-3 border-t border-slate-100 text-right">
+          <div className="px-5 py-3 border-t border-slate-100 dark:border-slate-700 text-right">
             <Link to="/registrar" className="btn-primary text-sm py-1.5">+ Reportar nova</Link>
           </div>
         )}
