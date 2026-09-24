@@ -28,7 +28,7 @@ export default function Home() {
       if (sRes) setStats(sRes.data);
     }).finally(() => setLoading(false));
   }, []);
-  useEffect(() => { const timer = setInterval(() => setSlide(s => (s + 1) % SLIDES.length), 6000); return () => clearInterval(timer); }, []);
+  useEffect(() => { const timer = setInterval(() => setSlide(s => (s + 1) % SLIDES.length), 10000); return () => clearInterval(timer); }, []);
 
   const current = SLIDES[slide];
 
