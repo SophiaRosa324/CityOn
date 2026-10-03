@@ -47,7 +47,7 @@ export default function GoogleAuthButton({ onAuthenticated, className = '' }) {
           <span className="flex items-center justify-center gap-3"><i className="fa-brands fa-google text-base text-red-500" /> Continuar com Google</span>
         )}
       </button>
-      {erro && <p className="mt-2 text-center text-xs text-red-600">{erro}</p>}
+      {erro && <p className="mt-2 text-center text-xs text-red-700" role="alert" aria-live="assertive">{erro}</p>}
     </div>
   );
 }

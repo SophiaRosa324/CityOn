@@ -106,7 +106,7 @@ export default function Registrar() {
       </p>
 
       {erro && (
-        <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl mb-6">
+        <div id="report-error" role="alert" aria-live="assertive" className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl mb-6">
           {erro}
         </div>
       )}
@@ -116,17 +116,18 @@ export default function Registrar() {
         {/* Foto */}
         <div className="card">
           <h2 className="font-semibold text-slate-800 mb-3">Foto do problema</h2>
-          <label className="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 rounded-xl p-6 cursor-pointer hover:border-brand transition-colors bg-slate-50">
-            <i className="fa-solid fa-folder-open text-3xl text-slate-400 mb-2" />
+          <label htmlFor="report-photos" className="report-photo-label flex flex-col items-center justify-center border-2 border-dashed border-slate-300 rounded-xl p-6 cursor-pointer hover:border-brand transition-colors bg-slate-50">
+            <i aria-hidden="true" className="fa-solid fa-folder-open text-3xl text-slate-400 mb-2" />
             <span className="text-sm text-slate-600 font-medium">Clique para selecionar imagens</span>
             <span className="text-xs text-slate-400 mt-1">JPEG, PNG ou WebP · max 5MB · ate 5 fotos</span>
-            <input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={handleFiles} className="hidden" />
+            <input id="report-photos" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={handleFiles} className="sr-only" aria-describedby="report-photos-help" />
           </label>
+          <p id="report-photos-help" className="sr-only">Selecione até cinco imagens JPEG, PNG ou WebP, com no máximo cinco megabytes cada.</p>
           {previews.length > 0 && (
             <div className="mt-3 flex gap-2 flex-wrap">
               {previews.map((src, i) => (
                 <div key={i} className="relative group">
-                  <img src={src} alt="" className="w-20 h-20 object-cover rounded-lg border-2 border-slate-200" />
+                  <img src={src} alt={`Pré-visualização da imagem ${files[i]?.name || i + 1}`} className="w-20 h-20 object-cover rounded-lg border-2 border-slate-200" />
                   <button type="button" onClick={() => removerFoto(i)}
                     className="absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full bg-slate-900 text-white text-xs shadow-md hover:bg-red-600 transition-colors"
                     aria-label={`Remover imagem ${i + 1}`}>
@@ -142,36 +143,36 @@ export default function Registrar() {
         <div className="card space-y-4">
           <h2 className="font-semibold text-slate-800">Detalhes</h2>
           <div>
-            <label className="label">Título *</label>
-            <input className="input" name="titulo" value={form.titulo} onChange={handle}
+            <label className="label" htmlFor="report-title">Título *</label>
+            <input id="report-title" className="input" name="titulo" value={form.titulo} onChange={handle}
               required minLength={5} maxLength={200}
-              placeholder="Ex: Buraco na Rua XV de Novembro" />
-            <p className="text-xs text-slate-400 mt-1">{form.titulo.length}/200</p>
+              placeholder="Ex: Buraco na Rua XV de Novembro" aria-describedby={erro ? 'report-title-help report-error' : 'report-title-help'} />
+            <p id="report-title-help" className="text-xs text-slate-500 mt-1">Informe ao menos cinco caracteres. {form.titulo.length} de 200 caracteres.</p>
           </div>
           <div>
             <div>
-              <label className="label">Categoria *</label>
-              <select className="input" name="categoria_id" value={form.categoria_id} onChange={handle} required>
+              <label className="label" htmlFor="report-category">Categoria *</label>
+              <select id="report-category" className="input" name="categoria_id" value={form.categoria_id} onChange={handle} required aria-describedby={erro ? 'report-error' : undefined}>
                 <option value="">Selecione...</option>
                 {categorias.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
               </select>
             </div>
           </div>
           <div>
-            <label className="label">Descrição</label>
-            <textarea className="input resize-none" name="descricao" rows={3}
+            <label className="label" htmlFor="report-description">Descrição</label>
+            <textarea id="report-description" className="input resize-none" name="descricao" rows={3}
               value={form.descricao} onChange={handle} maxLength={2000}
               placeholder="Descreva o problema com mais detalhes..." />
           </div>
           <div>
-            <label className="label">Endereço da ocorrência</label>
-            <input className="input" name="endereco" value={form.endereco} onChange={handle}
+            <label className="label" htmlFor="report-address">Endereço da ocorrência</label>
+            <input id="report-address" className="input" name="endereco" value={form.endereco} onChange={handle}
               placeholder="Rua, número, bairro ou ponto de referência..." maxLength={300} />
-            <p className="mt-1 text-xs text-slate-400">Ao marcar o ponto no mapa, este campo é preenchido automaticamente.</p>
+            <p id="report-address-help" className="mt-1 text-xs text-slate-500">Ao marcar o ponto no mapa, este campo é preenchido automaticamente.</p>
           </div>
           <div>
-            <label className="label">Bairro identificado</label>
-            <input className="input bg-slate-50" readOnly value={
+            <label className="label" htmlFor="report-neighborhood">Bairro identificado</label>
+            <input id="report-neighborhood" className="input bg-slate-50" readOnly value={
               bairros.find(b => String(b.id) === form.bairro_id)?.nome || bairroIdentificado || 'Marque o ponto no mapa'
             } />
           </div>
@@ -187,7 +188,7 @@ export default function Registrar() {
           />
         </div>
 
-        <button type="submit" className="btn-primary w-full py-3 text-base" disabled={loading}>
+        <button type="submit" className="btn-primary w-full py-3 text-base" disabled={loading} aria-busy={loading}>
           {loading ? <span className="flex items-center justify-center gap-2"><Spinner /> Enviando...</span> : 'Registrar ocorrencia'}
         </button>
       </form>

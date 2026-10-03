@@ -6,6 +6,7 @@ import api from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import StatusBadge from '../components/StatusBadge';
 import MapaLocalizacao from '../components/MapaLocalizacao';
+import AccessibleDialog from '../components/AccessibleDialog';
 import { SOROCABA_BOUNDS } from '../config/geografia';
 
 delete L.Icon.Default.prototype._getIconUrl;
@@ -21,6 +22,8 @@ export default function OcorrenciaDetalhe() {
   const { isLogged, user, isSuperAdmin } = useAuth();
   const mapRef              = useRef(null);
   const mapInstance         = useRef(null);
+  const fotoTriggerRef      = useRef(null);
+  const fecharFotoRef       = useRef(null);
 
   const [o,          setO]          = useState(null);
   const [votos,      setVotos]      = useState(0);
@@ -58,6 +61,26 @@ export default function OcorrenciaDetalhe() {
       });
     }).catch(() => nav('/404'));
   }, [id]);
+
+  useEffect(() => {
+    if (fotoIdx === null) {
+      fotoTriggerRef.current?.focus();
+      return undefined;
+    }
+
+    fecharFotoRef.current?.focus();
+    const navegarGaleria = (event) => {
+      if (event.key === 'Escape') setFotoIdx(null);
+      if (event.key === 'ArrowLeft' && o?.imagens?.length > 1) {
+        setFotoIdx(index => (index - 1 + o.imagens.length) % o.imagens.length);
+      }
+      if (event.key === 'ArrowRight' && o?.imagens?.length > 1) {
+        setFotoIdx(index => (index + 1) % o.imagens.length);
+      }
+    };
+    document.addEventListener('keydown', navegarGaleria);
+    return () => document.removeEventListener('keydown', navegarGaleria);
+  }, [fotoIdx, o?.imagens?.length]);
 
   // Verifica se já votou e se favoritou
   useEffect(() => {
@@ -165,8 +188,9 @@ export default function OcorrenciaDetalhe() {
   };
 
   if (!o) return (
-    <div className="flex items-center justify-center h-64">
-      <div className="animate-spin w-8 h-8 border-4 border-brand border-t-transparent rounded-full" />
+    <div role="status" aria-live="polite" className="flex items-center justify-center gap-3 h-64">
+      <div aria-hidden="true" className="animate-spin w-8 h-8 border-4 border-brand border-t-transparent rounded-full" />
+      Carregando ocorrência…
     </div>
   );
 
@@ -194,31 +218,32 @@ export default function OcorrenciaDetalhe() {
       {o.imagens?.length > 0 && (
         <div className="flex gap-2 mb-6 overflow-x-auto pb-1">
           {o.imagens.map((img, idx) => (
-            <img key={img.id} src={img.url} alt=""
-              onClick={() => setFotoIdx(idx)}
-              className="h-56 w-auto object-cover rounded-xl flex-shrink-0 border border-slate-200 cursor-pointer hover:opacity-90 transition-opacity" />
+            <button key={img.id} type="button" onClick={event => { fotoTriggerRef.current = event.currentTarget; setFotoIdx(idx); }} aria-label={`Ampliar imagem ${idx + 1} da ocorrência: ${o.titulo}`}>
+              <img src={img.url} alt={`Imagem ${idx + 1} da ocorrência: ${o.titulo}`}
+                className="h-56 w-auto object-cover rounded-xl flex-shrink-0 border border-slate-200 hover:opacity-90 transition-opacity" />
+            </button>
           ))}
         </div>
       )}
 
       {/* Lightbox */}
       {fotoIdx !== null && (
-        <div className="fixed inset-0 bg-black/85 z-50 flex items-center justify-center p-4"
-          onClick={() => setFotoIdx(null)}>
-          <img src={o.imagens[fotoIdx].url} alt=""
+        <AccessibleDialog className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4" labelledBy="lightbox-title" onDismiss={() => setFotoIdx(null)} closeOnBackdrop>
+          <h2 id="lightbox-title" className="sr-only">{`Imagem ${fotoIdx + 1} de ${o.imagens.length}: ${o.titulo}`}</h2>
+          <img src={o.imagens[fotoIdx].url} alt={`Imagem ${fotoIdx + 1} da ocorrência: ${o.titulo}`}
             className="max-h-full max-w-full rounded-xl object-contain"
             onClick={e => e.stopPropagation()} />
-          <button onClick={() => setFotoIdx(null)}
-            className="absolute top-4 right-4 text-white text-2xl hover:text-slate-300"><i className="fa-solid fa-xmark" /></button>
+          <button ref={fecharFotoRef} type="button" onClick={() => setFotoIdx(null)} aria-label="Fechar imagem ampliada"
+            className="absolute top-4 right-4 text-white text-2xl hover:text-slate-300"><i aria-hidden="true" className="fa-solid fa-xmark" /></button>
           {o.imagens.length > 1 && (
             <>
-              <button onClick={e => { e.stopPropagation(); setFotoIdx((fotoIdx - 1 + o.imagens.length) % o.imagens.length); }}
-                className="absolute left-4 text-white text-3xl hover:text-slate-300"><i className="fa-solid fa-chevron-left" /></button> 
-              <button onClick={e => { e.stopPropagation(); setFotoIdx((fotoIdx + 1) % o.imagens.length); }}
-                className="absolute right-4 text-white text-3xl hover:text-slate-300"><i className="fa-solid fa-chevron-right" /></button>
+              <button type="button" onClick={e => { e.stopPropagation(); setFotoIdx((fotoIdx - 1 + o.imagens.length) % o.imagens.length); }} aria-label="Imagem anterior"
+                className="absolute left-4 text-white text-3xl hover:text-slate-300"><i aria-hidden="true" className="fa-solid fa-chevron-left" /></button>
+              <button type="button" onClick={e => { e.stopPropagation(); setFotoIdx((fotoIdx + 1) % o.imagens.length); }} aria-label="Próxima imagem"
+                className="absolute right-4 text-white text-3xl hover:text-slate-300"><i aria-hidden="true" className="fa-solid fa-chevron-right" /></button>
             </>
           )}
-        </div>
+        </AccessibleDialog>
       )}
 
       {/* Card principal */}
@@ -228,30 +253,30 @@ export default function OcorrenciaDetalhe() {
           <div className="space-y-4">
             <h2 className="font-bold text-slate-900 mb-2">Editar ocorrência</h2>
             <div>
-              <label className="label">Título</label>
-              <input className="input" value={form.titulo}
+              <label className="label" htmlFor="edit-occurrence-title">Título</label>
+              <input id="edit-occurrence-title" className="input" value={form.titulo}
                 onChange={e => setForm(p => ({ ...p, titulo: e.target.value }))} />
             </div>
             <div>
-              <label className="label">Categoria</label>
-              <select className="input" value={form.categoria_id}
+              <label className="label" htmlFor="edit-occurrence-category">Categoria</label>
+              <select id="edit-occurrence-category" className="input" value={form.categoria_id}
                 onChange={e => setForm(p => ({ ...p, categoria_id: e.target.value }))}>
                 {categorias.map(c => <option key={c.id} value={c.id}>{c.icone} {c.nome}</option>)}
               </select>
             </div>
             <div>
-              <label className="label">Endereço</label>
-              <input className="input" value={form.endereco}
+              <label className="label" htmlFor="edit-occurrence-address">Endereço</label>
+              <input id="edit-occurrence-address" className="input" value={form.endereco}
                 onChange={e => setForm(p => ({ ...p, endereco: e.target.value }))} />
             </div>
             <div>
-              <label className="label">Bairro identificado</label>
-              <input className="input bg-slate-50" readOnly value={
+              <label className="label" htmlFor="edit-occurrence-neighborhood">Bairro identificado</label>
+              <input id="edit-occurrence-neighborhood" className="input bg-slate-50" readOnly value={
                 bairros.find(b => String(b.id) === form.bairro_id)?.nome || bairroIdentificado || 'Marque o ponto no mapa'
               } />
             </div>
             <div>
-              <label className="label">Localização</label>
+              <h3 className="label">Localização</h3>
               <MapaLocalizacao
                 onChange={atualizarLocalizacao}
                 onEnderecoEncontrado={preencherEnderecoDoMapa}
@@ -261,8 +286,8 @@ export default function OcorrenciaDetalhe() {
               />
             </div>
             <div>
-              <label className="label">Descrição</label>
-              <textarea className="input resize-none" rows={3} value={form.descricao}
+              <label className="label" htmlFor="edit-occurrence-description">Descrição</label>
+              <textarea id="edit-occurrence-description" className="input resize-none" rows={3} value={form.descricao}
                 onChange={e => setForm(p => ({ ...p, descricao: e.target.value }))} />
             </div>
             <button onClick={salvarEdicao} disabled={saving} className="btn-primary w-full">
@@ -314,25 +339,25 @@ export default function OcorrenciaDetalhe() {
           </>
         )}
 
-        {erro && <p className="mt-3 text-sm text-red-600 bg-red-50 px-3 py-2 rounded-lg">{erro}</p>}
+        {erro && <p role="alert" aria-live="assertive" className="mt-3 text-sm text-red-600 bg-red-50 px-3 py-2 rounded-lg">{erro}</p>}
       </div>
 
       {/* Modal de confirmação de exclusão */}
       {confirmDel && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+        <AccessibleDialog className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" labelledBy="delete-confirmation-title" onDismiss={() => setConfirmDel(false)}>
           <div className="bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full">
-            <h3 className="font-bold text-slate-900 mb-2">Confirmar exclusão</h3>
+            <h3 id="delete-confirmation-title" className="font-bold text-slate-900 mb-2">Confirmar exclusão</h3>
             <p className="text-sm text-slate-600 mb-5">
               A ocorrência será removida. Esta ação pode ser revertida por um administrador.
             </p>
             <div className="flex gap-3">
-              <button onClick={() => setConfirmDel(false)} className="btn-outline flex-1">Cancelar</button>
-              <button onClick={deletar} className="flex-1 bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 font-medium">
+              <button type="button" onClick={() => setConfirmDel(false)} className="btn-outline flex-1">Cancelar</button>
+              <button type="button" onClick={deletar} className="flex-1 bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 font-medium">
                 Excluir
               </button>
             </div>
           </div>
-        </div>
+        </AccessibleDialog>
       )}
 
       {/* Mapa */}

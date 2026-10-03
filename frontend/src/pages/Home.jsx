@@ -17,6 +17,7 @@ export default function Home() {
   const [stats, setStats]       = useState(null);
   const [loading, setLoading]   = useState(true);
   const [slide, setSlide] = useState(0);
+  const [pausado, setPausado] = useState(false);
   const { isLogged } = useAuth();
 
   useEffect(() => {
@@ -28,14 +29,22 @@ export default function Home() {
       if (sRes) setStats(sRes.data);
     }).finally(() => setLoading(false));
   }, []);
-  useEffect(() => { const timer = setInterval(() => setSlide(s => (s + 1) % SLIDES.length), 10000); return () => clearInterval(timer); }, []);
+  useEffect(() => {
+    if (pausado || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const timer = setInterval(() => {
+      if (document.documentElement.dataset.motion !== 'reduced') {
+        setSlide(s => (s + 1) % SLIDES.length);
+      }
+    }, 10000);
+    return () => clearInterval(timer);
+  }, [pausado]);
 
   const current = SLIDES[slide];
 
   return (
     <div>
       {/* Hero */}
-      <section className="relative isolate overflow-hidden bg-brand text-white px-4 py-20 md:py-24">
+      <section className="relative isolate overflow-hidden bg-brand text-white px-4 py-20 md:py-24" aria-label="Apresentação do CityOn">
         <div className="absolute -right-20 -top-20 h-80 w-80 rounded-full bg-white/10" /><div className="absolute -bottom-32 -left-24 h-96 w-96 rounded-full bg-blue-300/15" />
         <div className="max-w-5xl mx-auto text-center relative min-h-[270px] flex flex-col justify-center">
           <p className="mb-3 text-sm font-semibold uppercase tracking-[.2em] text-blue-100">{current.eyebrow}</p>
@@ -50,8 +59,9 @@ export default function Home() {
               Ver no mapa
             </Link>
           </div>
-          <div className="mt-8 flex justify-center gap-2" aria-label="Navegação do banner">{SLIDES.map((item, index) => <button key={item.icon} onClick={() => setSlide(index)} aria-label={`Mostrar slide ${index + 1}`} className={`h-2 rounded-full transition-all ${slide === index ? 'w-7 bg-white' : 'w-2 bg-white/45 hover:bg-white/75'}`} />)}</div>
-          <button onClick={() => setSlide(s => (s + SLIDES.length - 1) % SLIDES.length)} aria-label="Slide anterior" className="absolute left-0 top-1/2 hidden -translate-y-1/2 rounded-full bg-white/10 p-3 text-lg hover:bg-white/20 sm:block"><i className="fa-solid fa-chevron-left" /></button><button onClick={() => setSlide(s => (s + 1) % SLIDES.length)} aria-label="Próximo slide" className="absolute right-0 top-1/2 hidden -translate-y-1/2 rounded-full bg-white/10 p-3 text-lg hover:bg-white/20 sm:block"><i className="fa-solid fa-chevron-right" /></button>
+          <div className="mt-8 flex justify-center gap-2" role="group" aria-label="Navegação da apresentação">{SLIDES.map((item, index) => <button type="button" key={item.icon} onClick={() => setSlide(index)} aria-label={`Mostrar slide ${index + 1}`} aria-pressed={slide === index} className={`h-3 min-w-3 rounded-full transition-all ${slide === index ? 'w-7 bg-white' : 'w-3 bg-white/70 hover:bg-white'}`} />)}</div>
+          <button type="button" onClick={() => setPausado(value => !value)} aria-pressed={pausado} className="mt-3 text-sm text-white underline underline-offset-2">{pausado ? 'Retomar apresentação automática' : 'Pausar apresentação automática'}</button>
+          <button type="button" onClick={() => setSlide(s => (s + SLIDES.length - 1) % SLIDES.length)} aria-label="Slide anterior" className="absolute left-0 top-1/2 hidden -translate-y-1/2 rounded-full bg-white/10 p-3 text-lg hover:bg-white/20 sm:block"><i aria-hidden="true" className="fa-solid fa-chevron-left" /></button><button type="button" onClick={() => setSlide(s => (s + 1) % SLIDES.length)} aria-label="Próximo slide" className="absolute right-0 top-1/2 hidden -translate-y-1/2 rounded-full bg-white/10 p-3 text-lg hover:bg-white/20 sm:block"><i aria-hidden="true" className="fa-solid fa-chevron-right" /></button>
         </div>
       </section>
 
@@ -72,7 +82,7 @@ export default function Home() {
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div role="status" aria-live="polite" aria-label="Carregando ocorrências recentes" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {[...Array(6)].map((_, i) => (
               <div key={i} className="card animate-pulse h-48 bg-slate-100" />
             ))}

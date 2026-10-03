@@ -78,7 +78,7 @@ export default function Cadastro() {
   if (sucesso) {
     return (
       <div className="min-h-[80vh] flex items-center justify-center px-4">
-        <div className="w-full max-w-md">
+        <div role="status" className="w-full max-w-md">
           <div className="card text-center">
             <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <i className="fa-solid fa-envelope-open-text text-brand text-xl" />
@@ -113,7 +113,7 @@ export default function Cadastro() {
     <div className="min-h-[calc(100vh-64px)] grid lg:grid-cols-2 bg-white dark:bg-slate-950">
       <aside className="hidden lg:flex relative overflow-hidden bg-gradient-to-br from-[#244a9a] via-[#2e5bbe] to-[#5b82d6] dark:from-[#1d3f85] dark:via-[#2e5bbe] dark:to-[#6b91e0] p-12 text-white items-center order-2">
         <div className="absolute -left-24 -top-24 h-80 w-80 rounded-full bg-white/10" /><div className="absolute -right-24 -bottom-24 h-96 w-96 rounded-full bg-blue-300/15" />
-        <div className="relative max-w-md"><div className="flex items-center gap-3 text-2xl font-bold"><img src="/logo.png" alt="" className="h-10 w-10 rounded-lg object-contain" /><img src="/logoCityOn.png" alt="" className="h-24 w-24 rounded-lg object-contain" /></div>
+        <div className="relative max-w-md"><div className="flex items-center gap-3 text-2xl font-bold"><img src="/logo.png" alt="Símbolo CityOn" className="h-10 w-10 rounded-lg object-contain" /><img src="/logoCityOn.png" alt="CityOn" className="h-24 w-24 rounded-lg object-contain" /></div>
         <h1 className="mt-12 text-3xl xl:text-4xl font-display font-bold leading-tight">Uma cidade melhor se constrói em conjunto.</h1><p className="mt-5 text-lg leading-8 text-blue-100">Crie sua conta, reporte ocorrências e acompanhe mudanças reais no seu bairro.</p><i className="fa-solid fa-building-circle-check mt-12 block text-7xl text-white/80 animate-float" /></div>
       </aside>
       <div className="flex items-center justify-center px-4 py-10 sm:px-8"><div className="w-full max-w-md animate-fade-up"><div className="card border-slate-200 dark:border-slate-700 p-6 sm:p-8">
@@ -125,7 +125,7 @@ export default function Cadastro() {
           </div>
 
           {erro && (
-            <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl mb-4">
+            <div id="register-error" role="alert" aria-live="assertive" className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl mb-4">
               {erro}
             </div>
           )}
@@ -139,10 +139,11 @@ export default function Cadastro() {
 
           <form onSubmit={submit} className="space-y-4">
             <div>
-              <label className="label">Nome completo</label>
+              <label className="label" htmlFor="register-name">Nome completo</label>
               <div className="relative"><i className="fa-solid fa-user absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-lg" /><input
                 className="input pl-11"
                 name="nome"
+                id="register-name"
                 value={form.nome}
                 onChange={handle}
                 required
@@ -152,11 +153,12 @@ export default function Cadastro() {
             </div>
 
             <div>
-              <label className="label">E-mail</label>
+              <label className="label" htmlFor="register-email">E-mail</label>
               <div className="relative"><i className="fa-solid fa-envelope absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-lg" /><input
                 className="input pl-11"
                 type="email"
                 name="email"
+                id="register-email"
                 value={form.email}
                 onChange={handle}
                 required
@@ -166,26 +168,31 @@ export default function Cadastro() {
             </div>
 
             <div>
-              <label className="label">Senha</label>
+              <label className="label" htmlFor="register-password">Senha</label>
               <div className="relative">
                 <input
                   className="input pl-11 pr-10"
                   type={mostrarSenha ? 'text' : 'password'}
                   name="senha"
+                  id="register-password"
                   value={form.senha}
                   onChange={handle}
                   required
                   autoComplete="new-password"
                   placeholder="Min. 8 caracteres com letras e números"
+                  aria-describedby="password-hint"
                 /><i className="fa-solid fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-lg" />
                 <button
                   type="button"
                   onClick={() => setMostrarSenha(p => !p)}
+                  aria-label={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}
+                  aria-pressed={mostrarSenha}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-sm"
                 >
-                  {mostrarSenha ? <i className="fa-solid fa-eye-slash" /> : <i className="fa-solid fa-eye" />}
+                  {mostrarSenha ? <i aria-hidden="true" className="fa-solid fa-eye-slash" /> : <i aria-hidden="true" className="fa-solid fa-eye" />}
                 </button>
               </div>
+              <p id="password-hint" className="text-xs text-slate-500 mt-1">Use pelo menos 8 caracteres, incluindo letras e números.</p>
 
               {/* Barra de forca da senha */}
               {form.senha && (
@@ -200,7 +207,7 @@ export default function Cadastro() {
                       />
                     ))}
                   </div>
-                  <p className={`text-xs font-medium ${
+                  <p id="password-strength" className={`text-xs font-medium ${
                     forca.nivel === 1 ? 'text-red-600' :
                     forca.nivel === 2 ? 'text-amber-600' :
                     forca.nivel === 3 ? 'text-blue-600' : 'text-emerald-600'
@@ -212,22 +219,25 @@ export default function Cadastro() {
             </div>
 
             <div>
-            <label className="label">Confirmar senha</label>
+            <label className="label" htmlFor="register-confirm-password">Confirmar senha</label>
             <div className="relative">
               <i className="fa-solid fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-lg" />
               <input
                 className="input pl-11"
                 type={mostrarSenha ? 'text' : 'password'}
                 name="confirmar"
+                id="register-confirm-password"
                 value={form.confirmar}
                 onChange={handle}
                 required
                 autoComplete="new-password"
                 placeholder="Repita a senha"
+                aria-describedby={form.confirmar && form.senha !== form.confirmar ? 'confirm-password-error' : undefined}
+                aria-invalid={Boolean(form.confirmar && form.senha !== form.confirmar)}
               />
             </div>
               {form.confirmar && form.senha !== form.confirmar && (
-                <p className="text-xs text-red-600 mt-1 flex items-center gap-1"><i className="fa-solid fa-circle-xmark" /> As senhas não coincidem</p>
+                <p id="confirm-password-error" role="alert" className="text-xs text-red-600 mt-1 flex items-center gap-1"><i aria-hidden="true" className="fa-solid fa-circle-xmark" /> As senhas não coincidem</p>
               )}
               {form.confirmar && form.senha === form.confirmar && ( 
                 <p className="text-xs text-emerald-600 mt-1 flex items-center gap-1"><i className="fa-solid fa-circle-check" /> Senhas coincidem</p>

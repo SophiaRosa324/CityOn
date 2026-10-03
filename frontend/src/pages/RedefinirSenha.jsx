@@ -55,7 +55,7 @@ export default function RedefinirSenha() {
   if (!token) {
     return (
       <div className="min-h-[80vh] flex items-center justify-center px-4">
-        <div className="w-full max-w-md">
+        <div role="alert" className="w-full max-w-md">
           <div className="card text-center">
             <i className="fa-solid fa-circle-xmark text-red-500 text-4xl block mb-4" />
             <h2 className="text-xl font-bold text-gray-900 mb-2">Link invalido</h2>
@@ -74,7 +74,7 @@ export default function RedefinirSenha() {
   if (sucesso) {
     return (
       <div className="min-h-[80vh] flex items-center justify-center px-4">
-        <div className="w-full max-w-md">
+        <div role="status" className="w-full max-w-md">
           <div className="card text-center">
             <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <i className="fa-solid fa-circle-check text-emerald-600 text-xl" />
@@ -106,33 +106,38 @@ export default function RedefinirSenha() {
           </div>
 
           {erro && (
-            <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl mb-4">
+            <div role="alert" aria-live="assertive" className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl mb-4">
               {erro}
             </div>
           )}
 
           <form onSubmit={submit} className="space-y-4">
             <div>
-              <label className="label">Nova senha</label>
+              <label className="label" htmlFor="new-password">Nova senha</label>
               <div className="relative">
                 <input
                   className="input pr-10"
                   type={mostrar ? 'text' : 'password'}
+                  id="new-password"
                   value={form.nova_senha}
                   onChange={e => setForm(p => ({ ...p, nova_senha: e.target.value }))}
                   required
                   autoComplete="new-password"
                   placeholder="Min. 8 caracteres com letras e numeros"
+                  aria-describedby="new-password-help"
                 />
                 <button
                   type="button"
                   onClick={() => setMostrar(p => !p)}
+                  aria-label={mostrar ? 'Ocultar senha' : 'Mostrar senha'}
+                  aria-pressed={mostrar}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-sm"
                 >
                   {mostrar ? <i className="fa-solid fa-eye-slash" /> : <i className="fa-solid fa-eye" />}
                 </button>
               </div>
 
+              <p id="new-password-help" className="text-xs text-slate-500 mt-1">Use pelo menos 8 caracteres, incluindo letras e números.</p>
               {form.nova_senha && (
                 <div className="mt-2">
                   <div className="flex gap-1 mb-1">
@@ -145,7 +150,7 @@ export default function RedefinirSenha() {
                       />
                     ))}
                   </div>
-                  <p className={`text-xs font-medium ${
+                  <p id="password-strength" aria-live="polite" className={`text-xs font-medium ${
                     forca.nivel === 1 ? 'text-red-600' :
                     forca.nivel === 2 ? 'text-yellow-600' :
                     forca.nivel === 3 ? 'text-blue-600' : 'text-emerald-600'
@@ -157,18 +162,21 @@ export default function RedefinirSenha() {
             </div>
 
             <div>
-              <label className="label">Confirmar nova senha</label>
+              <label className="label" htmlFor="confirm-new-password">Confirmar nova senha</label>
               <input
                 className="input"
                 type={mostrar ? 'text' : 'password'}
+                id="confirm-new-password"
                 value={form.confirmar}
                 onChange={e => setForm(p => ({ ...p, confirmar: e.target.value }))}
                 required
                 autoComplete="new-password"
                 placeholder="Repita a nova senha"
+                aria-invalid={Boolean(form.confirmar && form.nova_senha !== form.confirmar)}
+                aria-describedby={form.confirmar && form.nova_senha !== form.confirmar ? 'confirm-new-password-error' : undefined}
               />
               {form.confirmar && form.nova_senha !== form.confirmar && (
-                <p className="text-xs text-red-600 mt-1 flex items-center gap-1"><i className="fa-solid fa-circle-xmark" /> As senhas não coincidem</p>
+                <p id="confirm-new-password-error" role="alert" className="text-xs text-red-600 mt-1 flex items-center gap-1"><i aria-hidden="true" className="fa-solid fa-circle-xmark" /> As senhas não coincidem</p>
               )}
               {form.confirmar && form.nova_senha === form.confirmar && (
                 <p className="text-xs text-emerald-600 mt-1 flex items-center gap-1"><i className="fa-solid fa-circle-check" /> Senhas coincidem</p>

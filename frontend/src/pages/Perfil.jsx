@@ -116,12 +116,12 @@ export default function Perfil() {
         <div className="card mb-8 space-y-4">
           <h2 className="font-semibold text-slate-900 dark:text-white">Editar perfil</h2>
 
-          {erroForm && <div className="bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300 text-sm px-3 py-2 rounded-lg">{erroForm}</div>}
-          {msg      && <div className="bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300 text-sm px-3 py-2 rounded-lg">{msg}</div>}
+          {erroForm && <div id="profile-error" role="alert" aria-live="assertive" className="bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300 text-sm px-3 py-2 rounded-lg">{erroForm}</div>}
+          {msg      && <div role="status" aria-live="polite" className="bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300 text-sm px-3 py-2 rounded-lg">{msg}</div>}
 
           <div>
-            <label className="label">Nome</label>
-            <input className="input" value={formPerfil.nome}
+            <label className="label" htmlFor="profile-name">Nome</label>
+            <input id="profile-name" className="input" value={formPerfil.nome} autoComplete="name" aria-describedby={erroForm ? 'profile-error' : undefined}
               onChange={e => setFormPerfil(p => ({ ...p, nome: e.target.value }))} />
           </div>
 
@@ -130,34 +130,34 @@ export default function Perfil() {
           </p>
 
           <div>
-            <label className="label">Senha atual</label>
-            <input className="input" type="password" autoComplete="current-password"
+            <label className="label" htmlFor="profile-current-password">Senha atual</label>
+            <input id="profile-current-password" className="input" type="password" autoComplete="current-password"
               value={formPerfil.senha_atual}
               onChange={e => setFormPerfil(p => ({ ...p, senha_atual: e.target.value }))} />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="label">Nova senha</label>
-              <input className="input" type="password" autoComplete="new-password"
+              <label className="label" htmlFor="profile-new-password">Nova senha</label>
+              <input id="profile-new-password" className="input" type="password" autoComplete="new-password"
                 value={formPerfil.nova_senha}
                 onChange={e => setFormPerfil(p => ({ ...p, nova_senha: e.target.value }))} />
             </div>
             <div>
-              <label className="label">Confirmar nova senha</label>
-              <input className="input" type="password" autoComplete="new-password"
+              <label className="label" htmlFor="profile-confirm-password">Confirmar nova senha</label>
+              <input id="profile-confirm-password" className="input" type="password" autoComplete="new-password" aria-describedby={erroForm ? 'profile-error' : undefined}
                 value={formPerfil.confirmar}
                 onChange={e => setFormPerfil(p => ({ ...p, confirmar: e.target.value }))} />
             </div>
           </div>
 
-          <button onClick={salvarPerfil} disabled={salvando} className="btn-primary w-full">
+          <button type="button" onClick={salvarPerfil} disabled={salvando} className="btn-primary w-full">
             {salvando ? 'Salvando…' : 'Salvar alterações'}
           </button>
         </div>
       )}
 
       {msg && !editando && (
-        <div className="bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300 text-sm px-4 py-3 rounded-lg mb-6">{msg}</div>
+        <div role="status" aria-live="polite" className="bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-300 text-sm px-4 py-3 rounded-lg mb-6">{msg}</div>
       )}
 
       {/* ── Stats pessoais ──────────────────────────────────── */}
@@ -170,12 +170,14 @@ export default function Perfil() {
 
       {/* ── Abas ocorrências / favoritos ────────────────────── */}
       <div className="card overflow-hidden p-0">
-        <div className="flex border-b border-slate-100 dark:border-slate-700">
+        <div role="group" aria-label="Conteúdo do perfil" className="flex border-b border-slate-100 dark:border-slate-700">
           {[
             { key: 'ocorrencias', label: <><i className="fa-solid fa-clipboard-list mr-1.5" />Minhas ocorrências ({ocorrencias.length})</> },
             { key: 'favoritos',   label: <><i className="fa-solid fa-star mr-1.5" />Favoritos ({favoritos.length})</> },
           ].map(t => (
             <button key={t.key} onClick={() => setAba(t.key)}
+              type="button"
+              aria-pressed={aba === t.key}
               className={`flex-1 py-3 text-sm font-medium transition-colors ${
                 aba === t.key
                   ? 'text-brand border-b-2 border-brand bg-blue-50 dark:bg-blue-500/10'
@@ -204,7 +206,7 @@ export default function Perfil() {
               <Link key={o.id} to={`/ocorrencia/${o.id}`}
                 className="flex items-center gap-4 px-5 py-4 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
                 {o.imagens?.[0] ? (
-                  <img src={o.imagens[0].url} alt=""
+                  <img src={o.imagens[0].url} alt={`Imagem da ocorrência: ${o.titulo}`}
                     className="w-12 h-12 rounded-lg object-cover flex-shrink-0" />
                 ) : (
                   <div className="w-12 h-12 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-2xl flex-shrink-0">

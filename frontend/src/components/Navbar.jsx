@@ -29,16 +29,17 @@ export default function Navbar() {
       className={`text-sm font-medium transition-colors ${
         pathname === to ? 'text-white' : 'text-blue-100 hover:text-white'
       }`}
+      aria-current={pathname === to ? 'page' : undefined}
     >
       {label}
     </Link>
   );
 
   return (
-    <nav className="bg-brand border-b border-blue-400/30 sticky top-0 z-50 shadow-lg shadow-blue-950/10 dark:border-blue-200/25">
+    <nav aria-label="Navegação principal" className="bg-brand border-b border-blue-400/30 sticky top-0 z-50 shadow-lg shadow-blue-950/10 dark:border-blue-200/25">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
         {/* Logo */}
-        <Link to="/" className="flex items-center gap-2 font-extrabold text-white text-xl">
+        <Link to="/" className="flex items-center gap-2 font-extrabold text-white text-xl" aria-label="CityOn - página inicial">
         <span className="w-1O h-10 rounded-xl overflow-hidden flex items-center justify-center">
           <img src="/logointeira.png" alt="" className="w-full h-full object-contain" />
         </span>
@@ -61,13 +62,13 @@ export default function Navbar() {
             aria-label={isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
             title={isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
           >
-            <i className={`fa-solid ${isDark ? 'fa-sun' : 'fa-moon'}`} />
+            <i aria-hidden="true" className={`fa-solid ${isDark ? 'fa-sun' : 'fa-moon'}`} />
           </button>
           {isLogged ? (
             <>
               <Link to="/registrar"
                 className="bg-white text-brand rounded-xl px-4 py-2 text-sm font-semibold hover:bg-blue-50 transition-colors flex items-center gap-1.5">
-                <i className="fa-solid fa-plus" /> Reportar
+                <i aria-hidden="true" className="fa-solid fa-plus" /> Reportar
               </Link>
               <Link to="/perfil"
                 className="w-8 h-8 rounded-full bg-blue-950/30 text-white ring-1 ring-white/30 flex items-center justify-center text-sm font-bold uppercase"
@@ -96,17 +97,17 @@ export default function Navbar() {
             aria-label={isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
             title={isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
           >
-            <i className={`fa-solid ${isDark ? 'fa-sun' : 'fa-moon'}`} />
+            <i aria-hidden="true" className={`fa-solid ${isDark ? 'fa-sun' : 'fa-moon'}`} />
           </button>
-          <button onClick={() => setOpen(!open)} className="p-2 text-white text-xl" aria-label="Abrir menu">
-            <i className={`fa-solid ${open ? 'fa-xmark' : 'fa-bars'}`} />
+          <button type="button" onClick={() => setOpen(!open)} className="p-2 text-white text-xl" aria-label={open ? 'Fechar menu' : 'Abrir menu'} aria-expanded={open} aria-controls="mobile-navigation">
+            <i aria-hidden="true" className={`fa-solid ${open ? 'fa-xmark' : 'fa-bars'}`} />
           </button>
         </div>
       </div>
 
       {/* Mobile menu */}
       {open && (
-       <div className="md:hidden bg-brand border-t border-white/15 px-4 py-4 flex flex-col gap-4">
+       <div id="mobile-navigation" className="md:hidden bg-brand border-t border-white/15 px-4 py-4 flex flex-col gap-4">
           {link('/', 'Início')}
           {link('/mapa', 'Mapa')}
           {link('/dashboard', 'Dados da cidade')}

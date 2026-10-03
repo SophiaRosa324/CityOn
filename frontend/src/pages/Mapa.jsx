@@ -17,6 +17,7 @@ export default function Mapa() {
   const [selected,   setSelected]  = useState(null);
   const [ocorrencias,setOcorrencias] = useState([]);
   const [loading,    setLoading]   = useState(true);
+  const [listaExpandida, setListaExpandida] = useState(false);
 
   useEffect(() => {
     setLoading(true);
@@ -35,6 +36,7 @@ export default function Mapa() {
       lng:       parseFloat(o.longitude),
       titulo:    o.titulo,
       status_id: o.status_id,
+      status:    o.status,
       id:        o.id,
     }));
 
@@ -46,12 +48,14 @@ export default function Mapa() {
   };
 
   return (
-    <div className="flex flex-col" style={{ height: 'calc(100vh - 64px)' }}>
+    <div className="flex flex-col min-h-[calc(100vh-64px)]" style={{ height: 'calc(100vh - 64px)' }}>
       {/* Tabs de filtro */}
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 px-4 flex gap-0.5 overflow-x-auto shrink-0">
+      <div role="group" aria-label="Filtrar ocorrências por status" className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 px-4 flex gap-0.5 overflow-x-auto shrink-0">
         {TABS.map(t => (
           <button key={t.value}
+            type="button"
             onClick={() => setTab(t.value)}
+            aria-pressed={tab === t.value}
             className={`px-4 py-3 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
               tab === t.value
                 ? 'border-brand text-brand'
@@ -62,9 +66,9 @@ export default function Mapa() {
         ))}
       </div>
 
-      <div className="flex flex-col md:flex-row flex-1 overflow-hidden">
+      <div className={`flex flex-col ${listaExpandida ? '' : 'md:flex-row'} flex-1 min-h-0`}>
         {/* Mapa */}
-        <div className="relative h-[42vh] shrink-0 md:h-auto md:flex-1">
+        {!listaExpandida && <div className={`relative h-[42vh] shrink-0 ${listaExpandida ? '' : 'md:h-auto md:flex-1'}`}>
           <LeafletMap
             markers={markers}
             onMarkerClick={handleMarkerClick}
@@ -72,28 +76,28 @@ export default function Mapa() {
           />
           {loading && (
             <div className="absolute inset-0 bg-white/60 dark:bg-slate-900/70 flex items-center justify-center z-10">
-              <span className="text-slate-500 dark:text-slate-300 text-sm flex items-center gap-2"><i className="fa-solid fa-circle-notch fa-spin" /> Carregando…</span>
+              <span role="status" className="text-slate-500 dark:text-slate-300 text-sm flex items-center gap-2"><i aria-hidden="true" className="fa-solid fa-circle-notch fa-spin" /> Carregando ocorrências…</span>
             </div>
           )}
-        </div>
+        </div>}
 
         {/* Sidebar */}
-        <div className="w-full md:w-80 bg-white dark:bg-slate-900 border-t md:border-t-0 md:border-l border-slate-200 dark:border-slate-700 flex flex-col overflow-hidden flex-1 md:flex-none min-h-0">
+        <section aria-label="Lista de ocorrências" className={`w-full ${listaExpandida ? '' : 'md:w-80'} bg-white dark:bg-slate-900 border-t md:border-t-0 md:border-l border-slate-200 dark:border-slate-700 flex flex-col overflow-hidden ${listaExpandida ? 'flex-1 min-h-0' : 'flex-1 md:flex-none min-h-0'}`}>
           {selected ? (
             /* Detalhe rápido */
             <div className="p-4 overflow-y-auto">
-              <button onClick={() => setSelected(null)}
+              <button type="button" onClick={() => setSelected(null)}
                 className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 mb-3">
                 ← Voltar lista
               </button>
               {selected.imagens?.[0] && (
-                <img src={selected.imagens[0].url} alt=""
+                <img src={selected.imagens[0].url} alt={`Imagem da ocorrência: ${selected.titulo}`}
                   className="w-full h-40 object-cover rounded-xl mb-3" />
               )}
               <StatusBadge nome={selected.status?.nome} />
-              <h3 className="font-bold text-slate-900 dark:text-white mt-2 mb-1 text-sm">{selected.titulo}</h3>
+              <h2 className="font-bold text-slate-900 dark:text-white mt-2 mb-1 text-sm">{selected.titulo}</h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                {selected.categoria?.icone} {selected.categoria?.nome}
+                {selected.categoria?.nome}
                 {selected.bairro && <> · {selected.bairro.nome}</>}
               </p>
               {selected.descricao && (
@@ -110,19 +114,23 @@ export default function Mapa() {
           ) : (
             /* Lista */
             <div className="flex flex-col h-full">
-              <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400 font-medium">
-                {ocorrencias.length} ocorrências · clique no mapa ou na lista
+              <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 font-medium">
+                <p role="status" aria-live="polite">{loading ? 'Carregando ocorrências…' : `${ocorrencias.length} ocorrências encontradas.`}</p>
+                <p className="mt-1">Selecione uma ocorrência na lista ou um marcador no mapa.</p>
+                <button type="button" className="link-brand mt-2 underline" onClick={() => setListaExpandida(value => !value)}>
+                  {listaExpandida ? 'Mostrar mapa' : 'Exibir somente a lista'}
+                </button>
               </div>
               <div className="overflow-y-auto flex-1">
-                {ocorrencias.slice(0, 50).map(o => (
-                  <button key={o.id} onClick={() => setSelected(o)}
+                {ocorrencias.map(o => (
+                  <button key={o.id} type="button" onClick={() => setSelected(o)} aria-label={`${o.titulo}, status ${o.status?.nome || 'Não informado'}, ${o.categoria?.nome || 'sem categoria'}${o.bairro ? `, bairro ${o.bairro.nome}` : ''}`}
                     className="w-full text-left px-4 py-3 border-b border-slate-50 dark:border-slate-800 hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors">
                     <div className="flex items-start justify-between gap-2">
                       <p className="text-sm font-medium text-slate-900 dark:text-white line-clamp-1 flex-1">{o.titulo}</p>
                       <StatusBadge nome={o.status?.nome} />
                     </div>
                     <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
-                      {o.categoria?.icone} {o.categoria?.nome}
+                      {o.categoria?.nome}
                       {o.bairro && <> · {o.bairro.nome}</>}
                     </p>
                   </button>
@@ -130,7 +138,7 @@ export default function Mapa() {
               </div>
             </div>
           )}
-        </div>
+        </section>
       </div>
     </div>
   );

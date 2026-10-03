@@ -31,9 +31,9 @@ export default function VerificarEmail() {
 
   if (estado === 'verificando') {
     return (
-      <div className="min-h-[80vh] flex items-center justify-center">
+      <div role="status" aria-live="polite" className="min-h-[80vh] flex items-center justify-center">
         <div className="text-center">
-          <i className="fa-solid fa-circle-notch fa-spin text-brand text-4xl mb-4" />
+          <i aria-hidden="true" className="fa-solid fa-circle-notch fa-spin text-brand text-4xl mb-4" />
           <p className="text-slate-600">Verificando seu e-mail...</p>
         </div>
       </div>
@@ -43,7 +43,7 @@ export default function VerificarEmail() {
   if (estado === 'ok') {
     return (
       <div className="min-h-[80vh] flex items-center justify-center px-4">
-        <div className="w-full max-w-md">
+        <div role="status" className="w-full max-w-md">
           <div className="card text-center">
             <div className="w-14 h-14 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-4">
               <i className="fa-solid fa-circle-check text-emerald-600 text-xl" />
@@ -65,7 +65,7 @@ export default function VerificarEmail() {
 
   return (
     <div className="min-h-[80vh] flex items-center justify-center px-4">
-      <div className="w-full max-w-md">
+      <div role="alert" className="w-full max-w-md">
         <div className="card text-center">
           <div className="w-14 h-14 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4">
             <i className="fa-solid fa-circle-xmark text-red-600 text-xl" />

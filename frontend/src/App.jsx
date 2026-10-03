@@ -4,6 +4,7 @@ import { AuthProvider }  from './contexts/AuthContext';
 import Navbar            from './components/Navbar';
 import ProtectedRoute    from './components/ProtectedRoute';
 import Footer            from './components/Footer';
+import AccessibilityPanel from './components/AccessibilityPanel';
 
 import Home              from './pages/Home';
 import Login             from './pages/Login';
@@ -26,9 +27,11 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800 transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100">
+          <a className="skip-link" href="#main-content">Pular para o conteúdo principal</a>
           <Navbar />
-          <main className="flex-1">
-            <Suspense fallback={<div className="mx-auto max-w-7xl px-4 py-12 text-center text-slate-500">Carregando…</div>}>
+          <AccessibilityPanel />
+          <main id="main-content" className="flex-1" tabIndex="-1">
+            <Suspense fallback={<div role="status" aria-live="polite" className="mx-auto max-w-7xl px-4 py-12 text-center text-slate-600">Carregando página…</div>}>
               <Routes>
                 {/* Publicas */}
                 <Route path="/"                  element={<Home />} />

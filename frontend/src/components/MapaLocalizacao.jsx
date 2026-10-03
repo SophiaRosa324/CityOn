@@ -48,9 +48,9 @@ function criarIconeUsuario() {
     html: `
       <div style="position:relative;width:20px;height:20px;">
         <div style="position:absolute;inset:0;background:#2563EB;border-radius:50%;border:3px solid white;box-shadow:0 2px 8px rgba(37,99,235,.6);"></div>
-        <div style="position:absolute;inset:-8px;background:rgba(37,99,235,.2);border-radius:50%;animation:pulsar-loc 1.8s ease-out infinite;"></div>
+        <div style="position:absolute;inset:-8px;background:rgba(37,99,235,.2);border-radius:50%;"></div>
       </div>
-      <style>@keyframes pulsar-loc{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.8);opacity:0}}</style>`,
+      `,
     iconSize:   [20, 20],
     iconAnchor: [10, 10],
   });
@@ -203,7 +203,7 @@ export default function MapaLocalizacao({
 
     if (pinRef.current) m.removeLayer(pinRef.current);
 
-    const pin = L.marker([lat, lng], { icon: criarIconePin(), draggable: true }).addTo(m);
+    const pin = L.marker([lat, lng], { icon: criarIconePin(), draggable: true, title: 'Pino da ocorrência. Arraste para ajustar a localização.', alt: 'Local da ocorrência selecionado' }).addTo(m);
 
     pin.on('dragend', () => {
       const pos = pin.getLatLng();
@@ -257,7 +257,7 @@ export default function MapaLocalizacao({
       const m = mapa ?? mapRef.current;
 
       if (marcadorGeoRef.current) m.removeLayer(marcadorGeoRef.current);
-      marcadorGeoRef.current = L.marker([lat, lng], { icon: criarIconeUsuario() })
+      marcadorGeoRef.current = L.marker([lat, lng], { icon: criarIconeUsuario(), title: 'Sua localização', alt: 'Sua localização atual' })
         .bindPopup('Sua localização')
         .addTo(m);
 
@@ -344,7 +344,7 @@ export default function MapaLocalizacao({
               ? 'bg-brand text-white border-brand'
               : 'bg-white text-slate-700 border-slate-300 hover:border-brand hover:text-brand'
           } disabled:opacity-50`}>
-          {geo.estado === 'buscando' ? <Spinner /> : <i className="fa-solid fa-location-crosshairs" />} Minha localização
+          {geo.estado === 'buscando' ? <Spinner /> : <i aria-hidden="true" className="fa-solid fa-location-crosshairs" />} Minha localização
         </button>
 
         <button type="button"
@@ -354,7 +354,7 @@ export default function MapaLocalizacao({
               ? 'bg-brand text-white border-brand'
               : 'bg-white text-slate-700 border-slate-300 hover:border-brand hover:text-brand'
           }`}>
-          <i className="fa-solid fa-magnifying-glass" /> Buscar endereço
+          <i aria-hidden="true" className="fa-solid fa-magnifying-glass" /> Buscar endereço
         </button>
 
         <button type="button"
@@ -364,7 +364,7 @@ export default function MapaLocalizacao({
               ? 'bg-brand text-white border-brand'
               : 'bg-white text-slate-700 border-slate-300 hover:border-brand hover:text-brand'
           }`}>
-          <i className={`fa-solid ${painelManualAberto && abaAtiva === 'manual' ? 'fa-chevron-up' : 'fa-chevron-down'}`} /> Coordenadas
+          <i aria-hidden="true" className={`fa-solid ${painelManualAberto && abaAtiva === 'manual' ? 'fa-chevron-up' : 'fa-chevron-down'}`} /> Coordenadas
         </button>
 
         <div className="flex-1" /> 
@@ -386,8 +386,11 @@ export default function MapaLocalizacao({
       {/* Busca de endereço */}
       {abaAtiva === 'busca' && (
         <div className="flex gap-2" role="search">
-          <input className="input flex-1"
+          <label className="sr-only" htmlFor="location-address-search">Buscar endereço no mapa</label>
+          <input id="location-address-search" className="input flex-1"
             placeholder="Ex: Rua XV de Novembro, Sorocaba"
+            aria-describedby={nomim.erro ? 'location-search-error' : undefined}
+            aria-invalid={Boolean(nomim.erro)}
             value={buscaTexto}
             onChange={e => { setBuscaTexto(e.target.value); nomim.setErro(''); }}
             onKeyDown={e => {
@@ -405,7 +408,7 @@ export default function MapaLocalizacao({
       )}
 
       {nomim.erro && (
-        <p className="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-lg border border-red-200">
+        <p id="location-search-error" role="alert" className="text-sm text-red-600 bg-red-50 px-3 py-2 rounded-lg border border-red-200">
           {nomim.erro}
         </p>
       )}
@@ -416,14 +419,16 @@ export default function MapaLocalizacao({
           <p className="text-xs text-slate-500 font-medium">Inserir coordenadas manualmente</p>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="label">Latitude</label>
+              <label className="label" htmlFor="manual-latitude">Latitude</label>
               <input className="input" type="number" step="any" min="-90" max="90"
+                id="manual-latitude"
                 placeholder="-23.501500" value={coordManualLat}
                 onChange={e => setCoordManualLat(e.target.value)} />
             </div>
             <div>
-              <label className="label">Longitude</label>
+              <label className="label" htmlFor="manual-longitude">Longitude</label>
               <input className="input" type="number" step="any" min="-180" max="180"
+                id="manual-longitude"
                 placeholder="-47.452600" value={coordManualLng}
                 onChange={e => setCoordManualLng(e.target.value)} />
             </div>
@@ -438,7 +443,7 @@ export default function MapaLocalizacao({
 
       {/* Mensagem de status */}
       {msgStatus && (
-        <p className={`flex items-center gap-2 text-sm px-3 py-2 rounded-lg border ${estiloStatus[tipoStatus]}`}>
+        <p role={tipoStatus === 'erro' ? 'alert' : 'status'} aria-live={tipoStatus === 'erro' ? 'assertive' : 'polite'} className={`flex items-center gap-2 text-sm px-3 py-2 rounded-lg border ${estiloStatus[tipoStatus]}`}>
           {tipoStatus === 'ok'   && <i className="fa-solid fa-circle-check" />}
           {tipoStatus === 'erro' && <i className="fa-solid fa-triangle-exclamation" />}
           {tipoStatus === 'info' && <i className="fa-solid fa-circle-info" />}
@@ -449,6 +454,9 @@ export default function MapaLocalizacao({
       {/* Mapa */}
       <div
         ref={containerRef}
+        role="region"
+        aria-label="Mapa para escolher o local da ocorrência. Use Tab para focar no mapa e as setas para navegar; também é possível pesquisar endereço ou inserir coordenadas manualmente."
+        aria-describedby="location-map-help"
         style={{ height: altura, width: '100%', zIndex: 0 }}
         className="relative isolate z-0 rounded-xl overflow-hidden border border-slate-200"
       />
@@ -461,7 +469,7 @@ export default function MapaLocalizacao({
           <span className="text-slate-400 font-normal ml-1">· Arraste o pin para ajustar</span>
         </p>
       ) : (
-        <p className="text-xs text-slate-400">
+        <p id="location-map-help" className="text-xs text-slate-600">
           Clique no mapa para marcar o local do problema.
         </p>
       )}

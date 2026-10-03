@@ -15,8 +15,9 @@ export default function Dashboard() {
   }, []);
 
   if (!stats && !erro) return (
-    <div className="flex h-64 items-center justify-center">
-      <i className="fa-solid fa-circle-notch fa-spin text-3xl text-brand" />
+    <div role="status" aria-live="polite" className="flex h-64 items-center justify-center gap-3 text-slate-700">
+      <i aria-hidden="true" className="fa-solid fa-circle-notch fa-spin text-3xl text-brand" />
+      Carregando dados da cidade…
     </div>
   );
 
@@ -35,17 +36,17 @@ export default function Dashboard() {
       </div>
 
       {erro ? (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-center text-sm text-red-700">
+        <div role="alert" aria-live="assertive" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-center text-sm text-red-700">
           {erro}
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          <section aria-label="Resumo das ocorrências da cidade" className="grid grid-cols-2 gap-4 md:grid-cols-4">
             <Reveal><StatCard label="Reportados" value={stats.total} icon={<i className="fa-solid fa-clipboard-list" />} color="blue" /></Reveal>
             <Reveal delay={70}><StatCard label="Pendentes" value={stats.pendentes} icon={<i className="fa-solid fa-hourglass-half" />} color="amber" /></Reveal>
             <Reveal delay={140}><StatCard label="Urgentes" value={stats.urgentes} icon={<i className="fa-solid fa-triangle-exclamation" />} color="red" /></Reveal>
             <Reveal delay={210}><StatCard label="Resolvidos" value={stats.resolvidos} icon={<i className="fa-solid fa-circle-check" />} color="emerald" /></Reveal>
-          </div>
+          </section>
 
           <Reveal delay={280}>
             <section className="card mt-6 text-center">

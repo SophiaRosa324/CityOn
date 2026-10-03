@@ -10,9 +10,9 @@ const MAP = {
 export default function StatusBadge({ nome }) {
   const s = MAP[nome] ?? { bg: 'bg-slate-100', text: 'text-slate-600', dot: 'bg-slate-400' };
   return (
-    <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ring-1 ring-inset ring-black/5 ${s.bg} ${s.text}`}>
-      <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
-      {nome}
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ring-1 ring-inset ring-black/5 ${s.bg} ${s.text}`} aria-label={`Status: ${nome || 'Não informado'}`}>
+      <span aria-hidden="true" className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
+      {nome || 'Não informado'}
     </span>
   );
 }

@@ -16,6 +16,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [emailNaoVerificado, setEmailNaoVerificado] = useState(false);
   const [reenvioOk, setReenvioOk] = useState(false);
+  const [erroReenvio, setErroReenvio] = useState('');
   const [mostrarSenha, setMostrarSenha] = useState(false);
 
   const handle = (e) => setForm(p => ({ ...p, [e.target.name]: e.target.value }));
@@ -42,10 +43,13 @@ export default function Login() {
   };
 
   const reenviarVerificacao = async () => {
+    setErroReenvio('');
     try {
       await api.post('/auth/reenviar-verificacao', { email: form.email });
       setReenvioOk(true);
-    } catch {}
+    } catch (err) {
+      setErroReenvio(err.response?.data?.erro ?? 'Não foi possível reenviar o e-mail. Tente novamente.');
+    }
   };
 
   const loginComGoogle = async (idToken) => {
@@ -58,7 +62,7 @@ export default function Login() {
     <div className="min-h-[calc(100vh-64px)] grid lg:grid-cols-2 bg-slate-100 dark:bg-[#0b1730]">
       <aside className="hidden lg:flex relative overflow-hidden bg-gradient-to-br from-[#244a9a] via-[#2e5bbe] to-[#5b82d6] dark:from-[#1d3f85] dark:via-[#2e5bbe] dark:to-[#6b91e0] p-12 text-white items-center">
         <div className="absolute -right-20 -top-20 h-72 w-72 rounded-full bg-white/10" /><div className="absolute -bottom-20 -left-20 h-80 w-80 rounded-full bg-blue-300/15" />
-        <div className="relative max-w-md"><div className="flex items-center gap-3 text-2xl font-bold"><img src="/logo.png" alt="" className="h-10 w-10 rounded-lg object-contain" /><img src="/logoCityOn.png" alt="" className="h-24 w-24 rounded-lg object-contain" /></div>
+        <div className="relative max-w-md"><div className="flex items-center gap-3 text-2xl font-bold"><img src="/logo.png" alt="Símbolo CityOn" className="h-10 w-10 rounded-lg object-contain" /><img src="/logoCityOn.png" alt="CityOn" className="h-24 w-24 rounded-lg object-contain" /></div>
         <h1 className="mt-12 text-3xl xl:text-4xl font-display font-bold leading-tight">Sua cidade começa com a sua voz.</h1><p className="mt-5 text-lg leading-8 text-blue-100">Acompanhe melhorias e ajude a transformar os espaços que fazem parte da sua rotina.</p><i className="fa-solid fa-map-location-dot mt-12 block text-7xl text-white/80 animate-float" /></div>
       </aside>
       <div className="flex items-center justify-center px-4 py-10 sm:px-8">
@@ -74,14 +78,14 @@ export default function Login() {
 
           {/* Erro generico */}
           {erro && (
-            <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl mb-4">
+            <div id="login-error" role="alert" aria-live="assertive" className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl mb-4">
               {erro}
             </div>
           )}
 
           {/* E-mail nao verificado */}
           {emailNaoVerificado && (
-            <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-4">
+            <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-4" role="status" aria-live="polite">
               <p className="text-sm font-semibold text-amber-800 mb-1 flex items-center gap-2">
                 <i className="fa-solid fa-envelope-circle-exclamation" /> E-mail não verificado
               </p>
@@ -101,6 +105,7 @@ export default function Login() {
                   Reenviar e-mail de verificação
                 </button>
               )}
+              {erroReenvio && <p className="mt-2 text-sm text-red-700" role="alert">{erroReenvio}</p>}
             </div>
           )}
 
@@ -111,12 +116,13 @@ export default function Login() {
             </>
           )}
 
-          <form onSubmit={submit} className="space-y-4">
+          <form onSubmit={submit} className="space-y-4" aria-busy={loading}>
             <div>
-              <label className="label">E-mail</label>
+              <label className="label" htmlFor="login-email">E-mail</label>
               <div className="relative"><i className="fa-solid fa-envelope absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-lg" /><input
                 className="input pl-11"
                 type="email"
+                id="login-email"
                 name="email"
                 value={form.email}
                 onChange={handle}
@@ -127,7 +133,7 @@ export default function Login() {
             </div>
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="label mb-0">Senha</label>
+                <label className="label mb-0" htmlFor="login-password">Senha</label>
                 <Link
                   to="/esqueci-senha"
                   className="text-xs text-brand hover:underline"
@@ -138,13 +144,14 @@ export default function Login() {
               <div className="relative"><i className="fa-solid fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-lg" /><input
                 className="input pl-11 pr-12"
                 type={mostrarSenha ? 'text' : 'password'}
+                id="login-password"
                 name="senha"
                 value={form.senha}
                 onChange={handle}
                 required
                 autoComplete="current-password"
                 placeholder="••••••••"
-              /><button type="button" onClick={() => setMostrarSenha(p => !p)} aria-label={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-brand text-lg"><i className={`fa-solid ${mostrarSenha ? 'fa-eye-slash' : 'fa-eye'}`} /></button></div>
+              /><button type="button" onClick={() => setMostrarSenha(p => !p)} aria-label={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'} aria-pressed={mostrarSenha} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-brand text-lg"><i aria-hidden="true" className={`fa-solid ${mostrarSenha ? 'fa-eye-slash' : 'fa-eye'}`} /></button></div>
             </div>
             <button className="btn-primary w-full py-2.5" disabled={loading}>
               {loading ? (

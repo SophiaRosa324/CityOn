@@ -25,7 +25,7 @@ export default function EsqueciSenha() {
   if (enviado) {
     return (
       <div className="min-h-[80vh] flex items-center justify-center px-4">
-        <div className="w-full max-w-md">
+        <div role="status" className="w-full max-w-md">
           <div className="card text-center">
             <div className="w-14 h-14 bg-blue-50 rounded-full flex items-center justify-center mx-auto mb-4">
               <i className="fa-solid fa-envelope-open-text text-brand text-xl" />
@@ -62,23 +62,26 @@ export default function EsqueciSenha() {
           </div>
 
           {erro && (
-            <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl mb-4">
+            <div role="alert" aria-live="assertive" className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl mb-4">
               {erro}
             </div>
           )}
 
           <form onSubmit={submit} className="space-y-4">
             <div>
-              <label className="label">E-mail cadastrado</label>
+              <label className="label" htmlFor="recovery-email">E-mail cadastrado</label>
               <input
                 className="input"
                 type="email"
+                id="recovery-email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 required
                 autoComplete="email"
                 placeholder="seu@email.com"
+                aria-describedby="recovery-email-help"
               />
+              <p id="recovery-email-help" className="mt-1 text-xs text-slate-500">Informe o e-mail usado para criar sua conta.</p>
             </div>
             <button className="btn-primary w-full py-2.5" disabled={loading}>
               {loading ? (

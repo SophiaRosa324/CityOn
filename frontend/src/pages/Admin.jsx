@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import api from '../services/api';
 import StatusBadge from '../components/StatusBadge';
 import StatCard from '../components/StatCard';
+import AccessibleDialog from '../components/AccessibleDialog';
 import { useAuth } from '../contexts/AuthContext';
 
 const STATUS_LIST = [
@@ -289,20 +290,20 @@ export default function Admin() {
   };
 
   const Paginacao = ({ page, total, limit = 15, onChange }) => (
-    <div className="px-4 py-3 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between text-sm text-slate-600 dark:text-slate-300">
+    <nav aria-label="Paginação de resultados" className="px-4 py-3 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between text-sm text-slate-600 dark:text-slate-300">
       <span>{total} registros</span>
       <div className="flex gap-2">
-        <button disabled={page === 1} onClick={() => onChange(page - 1)}
+        <button type="button" disabled={page === 1} onClick={() => onChange(page - 1)} aria-label="Ir para a página anterior"
           className="flex items-center gap-1.5 px-3 py-1 rounded border border-slate-200 dark:border-slate-700 disabled:opacity-40 hover:bg-slate-50 dark:hover:bg-slate-800">
           <i className="fa-solid fa-chevron-left text-xs" /> Anterior
           </button>
         <span className="px-3 py-1">Página {page}</span>
-        <button disabled={page * limit >= total} onClick={() => onChange(page + 1)}
+        <button type="button" disabled={page * limit >= total} onClick={() => onChange(page + 1)} aria-label="Ir para a próxima página"
           className="flex items-center gap-1.5 px-3 py-1 rounded border border-slate-200 dark:border-slate-700 disabled:opacity-40 hover:bg-slate-50 dark:hover:bg-slate-800">
           Próxima <i className="fa-solid fa-chevron-right text-xs" />
           </button>
       </div>
-    </div>
+    </nav>
   );
 
   return (
@@ -324,14 +325,14 @@ export default function Admin() {
       )}
 
       {/* Abas */}
-      <div className="flex gap-1 border-b border-slate-200 dark:border-slate-700 mb-6 flex-wrap">
+      <div role="group" aria-label="Seções administrativas" className="flex gap-1 border-b border-slate-200 dark:border-slate-700 mb-6 flex-wrap">
         {[
           { key: 'ocorrencias', label: <><i className="fa-solid fa-clipboard-list mr-1.5" />Ocorrências</> },
           ...(isSuperAdmin ? [{ key: 'chamados', label: <><i className="fa-solid fa-inbox mr-1.5" />Chamados de Exclusão</> }] : []),
           { key: 'usuarios',    label: <><i className="fa-solid fa-users mr-1.5" />Usuários</> },
           { key: 'auditoria',   label: <><i className="fa-solid fa-shield-halved mr-1.5" />Auditoria de Login</> },
         ].map(t => (  
-          <button key={t.key} onClick={() => setAba(t.key)}
+          <button key={t.key} type="button" onClick={() => setAba(t.key)} aria-pressed={aba === t.key}
             className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
               aba === t.key ? 'border-brand text-brand' : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100'
             }`}>
@@ -345,9 +346,11 @@ export default function Admin() {
         <>
           <div className="card mb-4">
             <div className="flex flex-col lg:flex-row gap-3 lg:items-center">
-              <input className="input flex-1" placeholder="Buscar por título ou endereço…"
+              <label className="sr-only" htmlFor="admin-occurrence-search">Buscar ocorrências por título ou endereço</label>
+              <input id="admin-occurrence-search" className="input flex-1" placeholder="Buscar por título ou endereço…"
                 value={q} onChange={e => { setQ(e.target.value); setPageOc(1); }} />
-              <select className="input w-full lg:w-48"
+              <label className="sr-only" htmlFor="admin-status-filter">Filtrar ocorrências por status</label>
+              <select id="admin-status-filter" className="input w-full lg:w-48"
                 value={statusFiltro} onChange={e => { setStatusFiltro(e.target.value); setPageOc(1); }}>
                 <option value="">Todos os status</option>
                 {STATUS_LIST.map(s => <option key={s.id} value={s.id}>{s.nome}</option>)}
@@ -384,10 +387,11 @@ export default function Admin() {
           <div className="card overflow-hidden p-0">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
+                <caption className="sr-only">Ocorrências registradas e ações administrativas disponíveis</caption>
                 <thead className="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
                   <tr>
                     {['#', 'Título', 'Categoria', 'Usuário', 'Data', 'Status', 'Ações'].map(h => (
-                      <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase whitespace-nowrap">{h}</th>
+                      <th key={h} scope="col" className="text-left px-4 py-3 text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase whitespace-nowrap">{h}</th>
                     ))}
                   </tr>
                 </thead>
@@ -415,23 +419,23 @@ export default function Admin() {
                         <div className="flex gap-1">
                           {!o.deletado_em && (
                             <>
-                              <button onClick={() => abrirModalStatus(o)}
+                              <button type="button" onClick={() => abrirModalStatus(o)} aria-label={`Alterar status da ocorrência: ${o.titulo}`}
                                 className="text-xs bg-blue-50 dark:bg-blue-500/10 text-brand px-2 py-1 rounded hover:bg-brand hover:text-white transition-colors font-medium">
                                 Status
                               </button>
                               {isSuperAdmin ? (
                                 <>
-                                  <button onClick={() => abrirModalEdit(o)}
+                                  <button type="button" onClick={() => abrirModalEdit(o)} aria-label={`Editar ocorrência: ${o.titulo}`}
                                     className="text-xs bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 px-2 py-1 rounded hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors font-medium">
                                     Editar
                                   </button>
-                                  <button onClick={() => deletarOcorrencia(o.id)}
+                                  <button type="button" onClick={() => deletarOcorrencia(o.id)} aria-label={`Excluir ocorrência: ${o.titulo}`}
                                     className="text-xs bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-300 px-2 py-1 rounded hover:bg-red-100 dark:hover:bg-red-500/20 transition-colors font-medium">
                                     Del
                                   </button>
                                 </>
                               ) : (
-                                <button onClick={() => solicitarExclusao(o)}
+                                <button type="button" onClick={() => solicitarExclusao(o)} aria-label={`Solicitar exclusão da ocorrência: ${o.titulo}`}
                                   className="text-xs bg-amber-100 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 px-2 py-1 rounded hover:bg-amber-200 dark:hover:bg-amber-500/20 transition-colors font-medium">
                                   Chamado
                                 </button>
@@ -455,10 +459,11 @@ export default function Admin() {
         <div className="card overflow-hidden p-0">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
+            <caption className="sr-only">Solicitações de exclusão de ocorrências</caption>
               <thead className="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
                 <tr>
                   {['#', 'Ocorrência', 'Solicitante', 'Motivo', 'Status', 'Data', 'Ações'].map(h => (
-                    <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase whitespace-nowrap">{h}</th>
+                    <th key={h} scope="col" className="text-left px-4 py-3 text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -487,8 +492,8 @@ export default function Admin() {
                     <td className="px-4 py-3">
                       {ch.status === 'aberto' ? (
                         <div className="flex gap-2">
-                          <button onClick={() => avaliarChamado(ch.id, 'aprovado')} className="text-xs bg-green-100 dark:bg-green-500/10 text-green-700 dark:text-green-300 px-2 py-1 rounded hover:bg-green-200 dark:hover:bg-green-500/20 font-medium">Aprovar</button>
-                          <button onClick={() => avaliarChamado(ch.id, 'rejeitado')} className="text-xs bg-red-100 dark:bg-red-500/10 text-red-700 dark:text-red-300 px-2 py-1 rounded hover:bg-red-200 dark:hover:bg-red-500/20 font-medium">Rejeitar</button>
+                          <button type="button" onClick={() => avaliarChamado(ch.id, 'aprovado')} className="text-xs bg-green-100 dark:bg-green-500/10 text-green-700 dark:text-green-300 px-2 py-1 rounded hover:bg-green-200 dark:hover:bg-green-500/20 font-medium">Aprovar</button>
+                          <button type="button" onClick={() => avaliarChamado(ch.id, 'rejeitado')} className="text-xs bg-red-100 dark:bg-red-500/10 text-red-700 dark:text-red-300 px-2 py-1 rounded hover:bg-red-200 dark:hover:bg-red-500/20 font-medium">Rejeitar</button>
                         </div>
                       ) : (
                         <span className="text-xs text-slate-400 dark:text-slate-500">Encerrado</span>
@@ -506,17 +511,19 @@ export default function Admin() {
       {aba === 'usuarios' && (
         <>
           <div className="card mb-4">
-            <input className="input" placeholder="Buscar por nome ou e-mail…"
+            <label className="sr-only" htmlFor="admin-user-search">Buscar usuários por nome ou e-mail</label>
+            <input id="admin-user-search" className="input" placeholder="Buscar por nome ou e-mail…"
               value={qUs} onChange={e => { setQUs(e.target.value); setPageUs(1); }} />
           </div>
 
           <div className="card overflow-hidden p-0">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
+                <caption className="sr-only">Usuários cadastrados e seus níveis de acesso</caption>
                 <thead className="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
                   <tr>
                     {['#', 'Nome', 'E-mail', 'Papel', 'Cadastro', 'Último acesso', 'IP', 'Ações'].map(h => (
-                      <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase whitespace-nowrap">{h}</th>
+                      <th key={h} scope="col" className="text-left px-4 py-3 text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase whitespace-nowrap">{h}</th>
                     ))}
                   </tr>
                 </thead>
@@ -551,7 +558,7 @@ export default function Admin() {
                         {u.ultimo_ip || '—'}
                       </td>
                       <td className="px-4 py-3">
-                      <button onClick={() => alterarPapel(u.id, u.papel)}
+                      <button type="button" onClick={() => alterarPapel(u.id, u.papel)} aria-label={`${u.papel === 'super_admin' ? 'Rebaixar' : u.papel === 'admin' ? 'Promover' : 'Tornar administrador'} ${u.nome}`}
                         className="flex items-center gap-1.5 text-xs bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 px-2 py-1 rounded hover:bg-slate-200 dark:hover:bg-slate-600 font-medium transition-colors">
                         <i className={`fa-solid ${u.papel === 'super_admin' ? 'fa-arrow-down' : 'fa-arrow-up'}`} />
                         {u.papel === 'super_admin' ? 'Rebaixar' : u.papel === 'admin' ? 'Promover' : 'Tornar admin'}
@@ -571,7 +578,8 @@ export default function Admin() {
       {aba === 'auditoria' && (
         <>
           <div className="card mb-4">
-            <select className="input w-48"
+            <label className="sr-only" htmlFor="admin-login-filter">Filtrar tentativas de login</label>
+            <select id="admin-login-filter" className="input w-48"
               value={filtroSucesso} onChange={e => { setFiltroSucesso(e.target.value); setPageAu(1); }}>
               <option value="">Todos os logins</option>
               <option value="true">Bem-sucedidos</option>
@@ -582,10 +590,11 @@ export default function Admin() {
           <div className="card overflow-hidden p-0">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
+                <caption className="sr-only">Auditoria de tentativas de login</caption>
                 <thead className="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
                   <tr>
                     {['Data/Hora', 'E-mail', 'Resultado', 'IP', 'Navegador'].map(h => (
-                      <th key={h} className="text-left px-4 py-3 text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase whitespace-nowrap">{h}</th>
+                      <th key={h} scope="col" className="text-left px-4 py-3 text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase whitespace-nowrap">{h}</th>
                     ))}
                   </tr>
                 </thead>
@@ -622,14 +631,15 @@ export default function Admin() {
 
       {/* ── Modal de Status ── */}
       {modalStatus && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+        <AccessibleDialog className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" labelledBy="admin-status-title" onDismiss={() => setModalStatus(null)}>
           <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-md p-6">
-            <h2 className="font-bold text-slate-900 dark:text-white mb-1">Atualizar status</h2>
+            <h2 id="admin-status-title" className="font-bold text-slate-900 dark:text-white mb-1">Atualizar status</h2>
             <p className="text-sm text-slate-500 dark:text-slate-400 mb-5 line-clamp-2">{modalStatus.titulo}</p>
             <div className="grid grid-cols-2 gap-2 mb-4">
               {STATUS_LIST.map(s => (
                 <button key={s.id} type="button"
                   onClick={() => setNovoStatus(String(s.id))}
+                  aria-pressed={novoStatus === String(s.id)}
                   className={`p-3 rounded-xl border-2 text-sm font-medium transition-all ${
                     novoStatus === String(s.id)
                       ? 'border-brand bg-blue-50 dark:bg-blue-500/10 text-brand'
@@ -640,8 +650,8 @@ export default function Admin() {
               ))}
             </div>
             <div className="mb-4">
-              <label className="label">Observação (opcional)</label>
-              <textarea className="input resize-none" rows={2} value={observacao}
+              <label className="label" htmlFor="admin-status-note">Observação (opcional)</label>
+              <textarea id="admin-status-note" className="input resize-none" rows={2} value={observacao}
                 onChange={e => setObservacao(e.target.value)}
                 placeholder="Motivo da mudança de status…" />
             </div>
@@ -652,31 +662,31 @@ export default function Admin() {
               </button>
             </div>
           </div>
-        </div>
+        </AccessibleDialog>
       )}
 
       {/* ── Modal de Edição ── */}
       {modalEdit && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+        <AccessibleDialog className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" labelledBy="admin-edit-title" onDismiss={() => setModalEdit(null)}>
           <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
-            <h2 className="font-bold text-slate-900 dark:text-white mb-4">Editar ocorrência #{modalEdit.id}</h2>
+            <h2 id="admin-edit-title" className="font-bold text-slate-900 dark:text-white mb-4">Editar ocorrência #{modalEdit.id}</h2>
             <div className="space-y-4">
               <div>
-                <label className="label">Título</label>
-                <input className="input" value={formEdit.titulo}
+                <label className="label" htmlFor="admin-edit-title-field">Título</label>
+                <input id="admin-edit-title-field" className="input" value={formEdit.titulo}
                   onChange={e => setFormEdit(p => ({ ...p, titulo: e.target.value }))} />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="label">Categoria</label>
-                  <select className="input" value={formEdit.categoria_id}
+                  <label className="label" htmlFor="admin-edit-category">Categoria</label>
+                  <select id="admin-edit-category" className="input" value={formEdit.categoria_id}
                     onChange={e => setFormEdit(p => ({ ...p, categoria_id: e.target.value }))}>
                     {categorias.map(c => <option key={c.id} value={c.id}>{c.icone} {c.nome}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className="label">Bairro</label>
-                  <select className="input" value={formEdit.bairro_id}
+                  <label className="label" htmlFor="admin-edit-neighborhood">Bairro</label>
+                  <select id="admin-edit-neighborhood" className="input" value={formEdit.bairro_id}
                     onChange={e => setFormEdit(p => ({ ...p, bairro_id: e.target.value }))}>
                     <option value="">Sem bairro</option>
                     {bairros.map(b => <option key={b.id} value={b.id}>{b.nome}</option>)}
@@ -684,13 +694,13 @@ export default function Admin() {
                 </div>
               </div>
               <div>
-                <label className="label">Endereço</label>
-                <input className="input" value={formEdit.endereco}
+                <label className="label" htmlFor="admin-edit-address">Endereço</label>
+                <input id="admin-edit-address" className="input" value={formEdit.endereco}
                   onChange={e => setFormEdit(p => ({ ...p, endereco: e.target.value }))} />
               </div>
               <div>
-                <label className="label">Descrição</label>
-                <textarea className="input resize-none" rows={3} value={formEdit.descricao}
+                <label className="label" htmlFor="admin-edit-description">Descrição</label>
+                <textarea id="admin-edit-description" className="input resize-none" rows={3} value={formEdit.descricao}
                   onChange={e => setFormEdit(p => ({ ...p, descricao: e.target.value }))} />
               </div>
             </div>
@@ -701,7 +711,7 @@ export default function Admin() {
               </button>
             </div>
           </div>
-        </div>
+        </AccessibleDialog>
       )}
     </div>
   );

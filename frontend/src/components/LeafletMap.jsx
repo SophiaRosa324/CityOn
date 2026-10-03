@@ -99,7 +99,12 @@ export default function LeafletMap({
         iconAnchor: [8, 8],
       });
 
-      const mapMarker = L.marker([lat, lng], { icon }).addTo(layerGroup.current);
+      const statusText = marker.status?.nome || 'Status não informado';
+      const mapMarker = L.marker([lat, lng], {
+        icon,
+        title: `${titulo || 'Ocorrência'}, status: ${statusText}`,
+        alt: `${titulo || 'Ocorrência'}, status: ${statusText}`,
+      }).addTo(layerGroup.current);
       mapMarker.bindPopup(titulo ?? '');
       if (onMarkerClick) {
         mapMarker.on('click', () => onMarkerClick(marker));
@@ -108,6 +113,6 @@ export default function LeafletMap({
   }, [markers, onMarkerClick]);
 
   return (
-    <div ref={containerRef} style={{ height, width: '100%', zIndex: 0 }} className="relative isolate z-0" />
+    <div ref={containerRef} role="region" aria-label="Mapa de ocorrências. Use os controles de zoom ou consulte a lista acessível ao lado." style={{ height, width: '100%', zIndex: 0 }} className="relative isolate z-0" />
   );
 }
