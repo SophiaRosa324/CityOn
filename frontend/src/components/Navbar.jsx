@@ -2,23 +2,57 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 
+function readThemePreferences() {
+  try {
+    const accessibility = JSON.parse(localStorage.getItem('CityOn-accessibility') || '{}');
+    const highContrast = accessibility.contrast === 'high';
+    const savedTheme = localStorage.getItem('CityOn-theme');
+    return {
+      highContrast,
+      isDark: highContrast || savedTheme === 'dark',
+    };
+  } catch {
+    return { highContrast: false, isDark: false };
+  }
+}
+
 export default function Navbar() {
   const nav             = useNavigate();
   const { pathname }    = useLocation();
   const { user, logout, isAdmin, isLogged } = useAuth();
   const [open, setOpen] = useState(false);
-  const [isDark, setIsDark] = useState(() => {
-    const savedTheme = localStorage.getItem('CityOn-theme');
-    if (savedTheme) return savedTheme === 'dark';
-    return false;
-  });
+  const [themePreferences, setThemePreferences] = useState(readThemePreferences);
+  const { isDark, highContrast } = themePreferences;
 
   useEffect(() => {
     const root = document.documentElement;
-    root.classList.toggle('dark', isDark);
-    root.dataset.theme = isDark ? 'dark' : 'light';
-    localStorage.setItem('CityOn-theme', isDark ? 'dark' : 'light');
-  }, [isDark]);
+    const syncPreferences = event => {
+      const nextHighContrast = event.detail?.contrast === 'high';
+      setThemePreferences(current => ({
+        highContrast: nextHighContrast,
+        isDark: nextHighContrast || current.isDark,
+      }));
+    };
+    window.addEventListener('cityon-accessibility-preferences-change', syncPreferences);
+
+    if (root.dataset.contrast === 'high' || highContrast) {
+      root.classList.add('dark');
+      root.dataset.theme = 'dark';
+      localStorage.setItem('CityOn-theme', 'dark');
+      setThemePreferences(current => ({ ...current, highContrast: true, isDark: true }));
+    } else {
+      root.classList.toggle('dark', isDark);
+      root.dataset.theme = isDark ? 'dark' : 'light';
+      localStorage.setItem('CityOn-theme', isDark ? 'dark' : 'light');
+    }
+
+    return () => window.removeEventListener('cityon-accessibility-preferences-change', syncPreferences);
+  }, [isDark, highContrast]);
+
+  const toggleTheme = () => {
+    if (highContrast || document.documentElement.dataset.contrast === 'high') return;
+    setThemePreferences(current => ({ ...current, isDark: !current.isDark }));
+  };
 
   const handleLogout = () => { logout(); nav('/'); setOpen(false); };
 
@@ -57,10 +91,11 @@ export default function Navbar() {
         <div className="hidden md:flex items-center gap-3">
           <button
             type="button"
-            onClick={() => setIsDark(!isDark)}
+            onClick={toggleTheme}
+            disabled={highContrast}
             className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/10 text-lg text-white transition-colors hover:bg-white/20"
-            aria-label={isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
-            title={isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
+            aria-label={highContrast ? 'Modo escuro obrigatório durante o alto contraste' : isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
+            title={highContrast ? 'Desative o alto contraste para alterar o tema' : isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
           >
             <i aria-hidden="true" className={`fa-solid ${isDark ? 'fa-sun' : 'fa-moon'}`} />
           </button>
@@ -93,10 +128,11 @@ export default function Navbar() {
         <div className="md:hidden flex items-center gap-2">
           <button
             type="button"
-            onClick={() => setIsDark(!isDark)}
+            onClick={toggleTheme}
+            disabled={highContrast}
             className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/10 text-lg text-white"
-            aria-label={isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
-            title={isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
+            aria-label={highContrast ? 'Modo escuro obrigatório durante o alto contraste' : isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
+            title={highContrast ? 'Desative o alto contraste para alterar o tema' : isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
           >
             <i aria-hidden="true" className={`fa-solid ${isDark ? 'fa-sun' : 'fa-moon'}`} />
           </button>

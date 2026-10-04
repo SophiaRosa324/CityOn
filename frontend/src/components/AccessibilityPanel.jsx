@@ -29,11 +29,23 @@ export default function AccessibilityPanel() {
     root.dataset.fontScale = preferences.fontScale;
     root.dataset.contrast = preferences.contrast;
     root.dataset.motion = preferences.reducedMotion ? 'reduced' : 'full';
+    if (preferences.contrast === 'high') {
+      root.classList.add('dark');
+      root.dataset.theme = 'dark';
+      try {
+        localStorage.setItem('CityOn-theme', 'dark');
+      } catch {
+        setAnnouncement('O alto contraste foi aplicado, mas a preferência de tema não pôde ser salva para a próxima visita.');
+      }
+    }
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences));
     } catch {
       setAnnouncement('As preferências foram aplicadas nesta página, mas não puderam ser salvas para a próxima visita.');
     }
+    window.dispatchEvent(new CustomEvent('cityon-accessibility-preferences-change', {
+      detail: preferences,
+    }));
   }, [preferences]);
 
   useEffect(() => {
@@ -50,7 +62,9 @@ export default function AccessibilityPanel() {
     setPreferences(current => ({ ...current, [key]: value }));
     const messages = {
       fontScale: `Tamanho do texto ajustado para ${value} por cento.`,
-      contrast: `Contraste alterado para ${value === 'high' ? 'alto contraste' : value === 'reduced' ? 'contraste suave' : 'padrão'}.`,
+      contrast: value === 'high'
+        ? 'Alto contraste ativado. O modo escuro também foi ativado.'
+        : `Contraste alterado para ${value === 'reduced' ? 'contraste suave' : 'padrão'}.`,
       reducedMotion: `Redução de movimento ${value ? 'ativada' : 'desativada'}.`,
     };
     setAnnouncement(messages[key]);
