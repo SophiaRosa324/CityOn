@@ -18,7 +18,30 @@ export default function Home() {
   const [loading, setLoading]   = useState(true);
   const [slide, setSlide] = useState(0);
   const [pausado, setPausado] = useState(false);
+  const [reduceMotion, setReduceMotion] = useState(() => (
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+    document.documentElement.dataset.motion === 'reduced'
+  ));
   const { isLogged } = useAuth();
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const root = document.documentElement;
+    const updatePreference = () => {
+      setReduceMotion(mediaQuery.matches || root.dataset.motion === 'reduced');
+    };
+    const observer = new MutationObserver(updatePreference);
+    observer.observe(root, { attributes: true, attributeFilter: ['data-motion'] });
+    if (mediaQuery.addEventListener) mediaQuery.addEventListener('change', updatePreference);
+    else mediaQuery.addListener(updatePreference);
+    updatePreference();
+
+    return () => {
+      observer.disconnect();
+      if (mediaQuery.removeEventListener) mediaQuery.removeEventListener('change', updatePreference);
+      else mediaQuery.removeListener(updatePreference);
+    };
+  }, []);
 
   useEffect(() => {
     Promise.all([
@@ -30,14 +53,10 @@ export default function Home() {
     }).finally(() => setLoading(false));
   }, []);
   useEffect(() => {
-    if (pausado || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
-    const timer = setInterval(() => {
-      if (document.documentElement.dataset.motion !== 'reduced') {
-        setSlide(s => (s + 1) % SLIDES.length);
-      }
-    }, 10000);
+    if (pausado || reduceMotion) return undefined;
+    const timer = setInterval(() => setSlide(s => (s + 1) % SLIDES.length), 10000);
     return () => clearInterval(timer);
-  }, [pausado]);
+  }, [pausado, reduceMotion]);
 
   const current = SLIDES[slide];
 
@@ -47,10 +66,12 @@ export default function Home() {
       <section className="relative isolate overflow-hidden bg-brand text-white px-4 py-20 md:py-24" aria-label="Apresentação do CityOn">
         <div className="absolute -right-20 -top-20 h-80 w-80 rounded-full bg-white/10" /><div className="absolute -bottom-32 -left-24 h-96 w-96 rounded-full bg-blue-300/15" />
         <div className="max-w-5xl mx-auto text-center relative min-h-[270px] flex flex-col justify-center">
+          <div aria-live="polite" aria-atomic="true">
           <p className="mb-3 text-sm font-semibold uppercase tracking-[.2em] text-blue-100">{current.eyebrow}</p>
           <i className={`fa-solid ${current.icon} absolute right-4 top-8 hidden text-7xl text-white/15 md:block`} />
           <h1 className="text-3xl md:text-5xl font-bold mb-5 leading-tight animate-fade-up">{current.title}</h1>
           <p className="text-blue-50/90 text-lg mb-8 max-w-xl mx-auto animate-fade-up">{current.text}</p>
+          </div>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Link to="/registrar" className="bg-white text-brand font-bold px-6 py-3 rounded-xl hover:bg-blue-50 transition-colors">
               + Reportar problema

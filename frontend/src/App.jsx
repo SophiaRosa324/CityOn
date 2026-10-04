@@ -28,7 +28,9 @@ export default function App() {
       <BrowserRouter>
         <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800 transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100">
           <a className="skip-link" href="#main-content">Pular para o conteúdo principal</a>
-          <Navbar />
+          <header>
+            <Navbar />
+          </header>
           <AccessibilityPanel />
           <main id="main-content" className="flex-1" tabIndex="-1">
             <Suspense fallback={<div role="status" aria-live="polite" className="mx-auto max-w-7xl px-4 py-12 text-center text-slate-600">Carregando página…</div>}>

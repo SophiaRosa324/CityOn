@@ -19,23 +19,51 @@ function readPreferences() {
 export default function AccessibilityPanel() {
   const [open, setOpen] = useState(false);
   const [preferences, setPreferences] = useState(readPreferences);
+  const [announcement, setAnnouncement] = useState('');
   const triggerRef = useRef(null);
+  const panelRef = useRef(null);
+  const wasOpenRef = useRef(false);
 
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.fontScale = preferences.fontScale;
     root.dataset.contrast = preferences.contrast;
     root.dataset.motion = preferences.reducedMotion ? 'reduced' : 'full';
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(preferences));
+    } catch {
+      setAnnouncement('As preferências foram aplicadas nesta página, mas não puderam ser salvas para a próxima visita.');
+    }
   }, [preferences]);
 
-  const update = (key, value) => setPreferences(current => ({ ...current, [key]: value }));
+  useEffect(() => {
+    if (open) {
+      wasOpenRef.current = true;
+      panelRef.current?.focus();
+    } else if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      triggerRef.current?.focus();
+    }
+  }, [open]);
+
+  const update = (key, value) => {
+    setPreferences(current => ({ ...current, [key]: value }));
+    const messages = {
+      fontScale: `Tamanho do texto ajustado para ${value} por cento.`,
+      contrast: `Contraste alterado para ${value === 'high' ? 'alto contraste' : value === 'reduced' ? 'contraste suave' : 'padrão'}.`,
+      reducedMotion: `Redução de movimento ${value ? 'ativada' : 'desativada'}.`,
+    };
+    setAnnouncement(messages[key]);
+  };
+
+  const closePanel = () => setOpen(false);
 
   return (
     <div className="accessibility-control">
       <button
         type="button"
         className="accessibility-trigger"
+        aria-label={open ? 'Fechar opções de acessibilidade' : 'Abrir opções de acessibilidade'}
         aria-expanded={open}
         aria-controls={open ? 'accessibility-panel' : undefined}
         onClick={() => setOpen(current => !current)}
@@ -45,15 +73,14 @@ export default function AccessibilityPanel() {
         <span>Acessibilidade</span>
       </button>
       {open && (
-        <section id="accessibility-panel" className="accessibility-panel" aria-labelledby="accessibility-title" onKeyDown={event => {
+        <section ref={panelRef} id="accessibility-panel" className="accessibility-panel" role="region" aria-label="Opções de acessibilidade" aria-labelledby="accessibility-title" tabIndex="-1" onKeyDown={event => {
           if (event.key === 'Escape') {
-            setOpen(false);
-            triggerRef.current?.focus();
+            closePanel();
           }
         }}>
           <div className="flex items-center justify-between gap-3">
-            <h2 id="accessibility-title" className="font-semibold">Acessibilidade</h2>
-            <button type="button" className="accessibility-close" onClick={() => setOpen(false)} aria-label="Fechar painel de acessibilidade">
+            <h2 id="accessibility-title" className="font-semibold">Opções de acessibilidade</h2>
+            <button type="button" className="accessibility-close" onClick={closePanel} aria-label="Fechar opções de acessibilidade">
               <i className="fa-solid fa-xmark" aria-hidden="true" />
             </button>
           </div>
@@ -74,11 +101,15 @@ export default function AccessibilityPanel() {
             <input type="checkbox" checked={preferences.reducedMotion} onChange={event => update('reducedMotion', event.target.checked)} />
             <span>Reduzir animações e movimento</span>
           </label>
-          <button type="button" className="accessibility-reset" onClick={() => setPreferences(DEFAULTS)}>
+          <button type="button" className="accessibility-reset" onClick={() => {
+            setPreferences(DEFAULTS);
+            setAnnouncement('Preferências de acessibilidade restauradas ao padrão.');
+          }}>
             Restaurar padrão
           </button>
         </section>
       )}
+      <p className="sr-only" aria-live="polite" aria-atomic="true">{announcement}</p>
     </div>
   );
 }

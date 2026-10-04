@@ -1,10 +1,13 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import MapaLocalizacao from '../components/MapaLocalizacao';
 
 export default function Registrar() {
   const nav = useNavigate();
+  const tituloRef = useRef(null);
+  const categoriaRef = useRef(null);
+  const erroRef = useRef(null);
 
   const [categorias, setCategorias] = useState([]);
   const [bairros, setBairros] = useState([]);
@@ -62,6 +65,13 @@ export default function Registrar() {
     setPreviews(sel.map(f => URL.createObjectURL(f)));
   };
 
+  const informarErro = (mensagem, campo) => {
+    setErro(mensagem);
+    requestAnimationFrame(() => {
+      (campo || erroRef.current)?.focus();
+    });
+  };
+
   const removerFoto = (idx) => {
     setFiles(f => f.filter((_, i) => i !== idx));
     setPreviews(p => p.filter((_, i) => i !== idx));
@@ -70,10 +80,12 @@ export default function Registrar() {
   const submit = async (e) => {
     e.preventDefault();
     setErro('');
-    if (!form.titulo.trim() || !form.categoria_id)
-      return setErro('Titulo e categoria sao obrigatorios.');
+    if (!form.titulo.trim())
+      return informarErro('O título é obrigatório.', tituloRef.current);
+    if (!form.categoria_id)
+      return informarErro('Selecione uma categoria para a ocorrência.', categoriaRef.current);
     if (form.titulo.trim().length < 5)
-      return setErro('Titulo deve ter pelo menos 5 caracteres.');
+      return informarErro('O título deve ter pelo menos 5 caracteres.', tituloRef.current);
 
     setLoading(true);
     try {
@@ -85,7 +97,7 @@ export default function Registrar() {
       });
       nav('/perfil');
     } catch (e) {
-      setErro(e.response?.data?.erro ?? 'Erro ao enviar. Tente novamente.');
+      informarErro(e.response?.data?.erro ?? 'Erro ao enviar. Tente novamente.');
     } finally {
       setLoading(false);
     }
@@ -106,7 +118,7 @@ export default function Registrar() {
       </p>
 
       {erro && (
-        <div id="report-error" role="alert" aria-live="assertive" className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl mb-6">
+        <div ref={erroRef} id="report-error" role="alert" aria-live="assertive" tabIndex="-1" className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl mb-6">
           {erro}
         </div>
       )}
@@ -127,7 +139,7 @@ export default function Registrar() {
             <div className="mt-3 flex gap-2 flex-wrap">
               {previews.map((src, i) => (
                 <div key={i} className="relative group">
-                  <img src={src} alt={`Pré-visualização da imagem ${files[i]?.name || i + 1}`} className="w-20 h-20 object-cover rounded-lg border-2 border-slate-200" />
+                  <img src={src} alt={`Arquivo selecionado: ${files[i]?.name || `arquivo ${i + 1}`}`} className="w-20 h-20 object-cover rounded-lg border-2 border-slate-200" />
                   <button type="button" onClick={() => removerFoto(i)}
                     className="absolute -top-2 -right-2 flex h-6 w-6 items-center justify-center rounded-full bg-slate-900 text-white text-xs shadow-md hover:bg-red-600 transition-colors"
                     aria-label={`Remover imagem ${i + 1}`}>
@@ -144,7 +156,7 @@ export default function Registrar() {
           <h2 className="font-semibold text-slate-800">Detalhes</h2>
           <div>
             <label className="label" htmlFor="report-title">Título *</label>
-            <input id="report-title" className="input" name="titulo" value={form.titulo} onChange={handle}
+            <input ref={tituloRef} id="report-title" className="input" name="titulo" value={form.titulo} onChange={handle}
               required minLength={5} maxLength={200}
               placeholder="Ex: Buraco na Rua XV de Novembro" aria-describedby={erro ? 'report-title-help report-error' : 'report-title-help'} />
             <p id="report-title-help" className="text-xs text-slate-500 mt-1">Informe ao menos cinco caracteres. {form.titulo.length} de 200 caracteres.</p>
@@ -152,7 +164,7 @@ export default function Registrar() {
           <div>
             <div>
               <label className="label" htmlFor="report-category">Categoria *</label>
-              <select id="report-category" className="input" name="categoria_id" value={form.categoria_id} onChange={handle} required aria-describedby={erro ? 'report-error' : undefined}>
+              <select ref={categoriaRef} id="report-category" className="input" name="categoria_id" value={form.categoria_id} onChange={handle} required aria-describedby={erro ? 'report-error' : undefined}>
                 <option value="">Selecione...</option>
                 {categorias.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
               </select>

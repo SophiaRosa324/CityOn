@@ -219,7 +219,7 @@ export default function OcorrenciaDetalhe() {
         <div className="flex gap-2 mb-6 overflow-x-auto pb-1">
           {o.imagens.map((img, idx) => (
             <button key={img.id} type="button" onClick={event => { fotoTriggerRef.current = event.currentTarget; setFotoIdx(idx); }} aria-label={`Ampliar imagem ${idx + 1} da ocorrência: ${o.titulo}`}>
-              <img src={img.url} alt={`Imagem ${idx + 1} da ocorrência: ${o.titulo}`}
+              <img src={img.url} alt={`Imagem ${idx + 1} da ocorrência ${o.titulo}${o.categoria?.nome ? `, categoria ${o.categoria.nome}` : ''}${o.endereco ? `, endereço ${o.endereco}` : ''}`}
                 className="h-56 w-auto object-cover rounded-xl flex-shrink-0 border border-slate-200 hover:opacity-90 transition-opacity" />
             </button>
           ))}
@@ -230,7 +230,7 @@ export default function OcorrenciaDetalhe() {
       {fotoIdx !== null && (
         <AccessibleDialog className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4" labelledBy="lightbox-title" onDismiss={() => setFotoIdx(null)} closeOnBackdrop>
           <h2 id="lightbox-title" className="sr-only">{`Imagem ${fotoIdx + 1} de ${o.imagens.length}: ${o.titulo}`}</h2>
-          <img src={o.imagens[fotoIdx].url} alt={`Imagem ${fotoIdx + 1} da ocorrência: ${o.titulo}`}
+          <img src={o.imagens[fotoIdx].url} alt={`Imagem ${fotoIdx + 1} da ocorrência ${o.titulo}${o.categoria?.nome ? `, categoria ${o.categoria.nome}` : ''}${o.endereco ? `, endereço ${o.endereco}` : ''}`}
             className="max-h-full max-w-full rounded-xl object-contain"
             onClick={e => e.stopPropagation()} />
           <button ref={fecharFotoRef} type="button" onClick={() => setFotoIdx(null)} aria-label="Fechar imagem ampliada"

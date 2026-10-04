@@ -338,6 +338,7 @@ export default function MapaLocalizacao({
       <div className="flex flex-wrap gap-2">
         <button type="button"
           onClick={() => { setAbaAtiva('geo'); obterGeolocalizacao(); }}
+          aria-pressed={abaAtiva === 'geo'}
           disabled={geo.estado === 'buscando'}
           className={`flex items-center gap-1.5 text-sm font-medium px-3 py-2 rounded-lg border transition-colors ${
             abaAtiva === 'geo'
@@ -349,6 +350,7 @@ export default function MapaLocalizacao({
 
         <button type="button"
           onClick={() => setAbaAtiva(abaAtiva === 'busca' ? 'geo' : 'busca')}
+          aria-pressed={abaAtiva === 'busca'}
           className={`flex items-center gap-1.5 text-sm font-medium px-3 py-2 rounded-lg border transition-colors ${
             abaAtiva === 'busca'
               ? 'bg-brand text-white border-brand'
@@ -359,6 +361,7 @@ export default function MapaLocalizacao({
 
         <button type="button"
           onClick={() => { setAbaAtiva('manual'); setPainelManualAberto(p => !p); }}
+          aria-expanded={painelManualAberto && abaAtiva === 'manual'}
           className={`flex items-center gap-1.5 text-sm font-medium px-3 py-2 rounded-lg border transition-colors ${
             abaAtiva === 'manual'
               ? 'bg-brand text-white border-brand'
@@ -372,13 +375,13 @@ export default function MapaLocalizacao({
         {coordenadas && (
           <button type="button" onClick={centralizar}
             className="flex items-center gap-1.5 text-sm text-slate-600 border border-slate-300 px-3 py-2 rounded-lg hover:bg-slate-50 transition-colors">
-            <i className="fa-solid fa-crosshairs" /> Centralizar
+            <i aria-hidden="true" className="fa-solid fa-crosshairs" /> Centralizar
           </button>
         )}
         {coordenadas && (
           <button type="button" onClick={limpar}
             className="flex items-center gap-1.5 text-sm text-red-600 border border-red-200 px-3 py-2 rounded-lg hover:bg-red-50 transition-colors">
-            <i className="fa-solid fa-xmark" /> Limpar
+            <i aria-hidden="true" className="fa-solid fa-xmark" /> Limpar
           </button>
         )}
       </div>
@@ -444,9 +447,9 @@ export default function MapaLocalizacao({
       {/* Mensagem de status */}
       {msgStatus && (
         <p role={tipoStatus === 'erro' ? 'alert' : 'status'} aria-live={tipoStatus === 'erro' ? 'assertive' : 'polite'} className={`flex items-center gap-2 text-sm px-3 py-2 rounded-lg border ${estiloStatus[tipoStatus]}`}>
-          {tipoStatus === 'ok'   && <i className="fa-solid fa-circle-check" />}
-          {tipoStatus === 'erro' && <i className="fa-solid fa-triangle-exclamation" />}
-          {tipoStatus === 'info' && <i className="fa-solid fa-circle-info" />}
+          {tipoStatus === 'ok'   && <i aria-hidden="true" className="fa-solid fa-circle-check" />}
+          {tipoStatus === 'erro' && <i aria-hidden="true" className="fa-solid fa-triangle-exclamation" />}
+          {tipoStatus === 'info' && <i aria-hidden="true" className="fa-solid fa-circle-info" />}
           {msgStatus}
         </p>
       )}

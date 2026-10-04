@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../services/api';
 import LeafletMap from '../components/LeafletMap';
@@ -18,6 +18,27 @@ export default function Mapa() {
   const [ocorrencias,setOcorrencias] = useState([]);
   const [loading,    setLoading]   = useState(true);
   const [listaExpandida, setListaExpandida] = useState(false);
+  const detalhesTituloRef = useRef(null);
+  const listaTituloRef = useRef(null);
+  const itemSelecionadoRef = useRef(null);
+  const anteriorSelecionadoRef = useRef(null);
+
+  useEffect(() => {
+    if (selected) {
+      anteriorSelecionadoRef.current = selected;
+      detalhesTituloRef.current?.focus();
+      return;
+    }
+    if (!anteriorSelecionadoRef.current) return;
+
+    anteriorSelecionadoRef.current = null;
+    if (itemSelecionadoRef.current?.isConnected) {
+      itemSelecionadoRef.current.focus();
+      itemSelecionadoRef.current = null;
+    } else {
+      listaTituloRef.current?.focus();
+    }
+  }, [selected]);
 
   useEffect(() => {
     setLoading(true);
@@ -37,6 +58,10 @@ export default function Mapa() {
       titulo:    o.titulo,
       status_id: o.status_id,
       status:    o.status,
+      categoria: o.categoria?.nome,
+      endereco:  o.endereco,
+      bairro:    o.bairro?.nome,
+      descricao: o.descricao,
       id:        o.id,
     }));
 
@@ -91,21 +116,25 @@ export default function Mapa() {
                 ← Voltar lista
               </button>
               {selected.imagens?.[0] && (
-                <img src={selected.imagens[0].url} alt={`Imagem da ocorrência: ${selected.titulo}`}
+                <img src={selected.imagens[0].url} alt={`Ocorrência ${selected.titulo}${selected.categoria?.nome ? `, categoria ${selected.categoria.nome}` : ''}${selected.bairro?.nome ? `, bairro ${selected.bairro.nome}` : ''}${selected.endereco ? `, endereço ${selected.endereco}` : ''}`}
                   className="w-full h-40 object-cover rounded-xl mb-3" />
               )}
-              <StatusBadge nome={selected.status?.nome} />
-              <h2 className="font-bold text-slate-900 dark:text-white mt-2 mb-1 text-sm">{selected.titulo}</h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                {selected.categoria?.nome}
-                {selected.bairro && <> · {selected.bairro.nome}</>}
+              <p className="mb-1"><StatusBadge nome={selected.status?.nome} /></p>
+              <h2 ref={detalhesTituloRef} tabIndex="-1" className="font-bold text-slate-900 dark:text-white mt-2 mb-1 text-sm">{selected.titulo}</h2>
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                Categoria: {selected.categoria?.nome || 'Não informada'}
+                {selected.bairro && <> · Bairro: {selected.bairro.nome}</>}
               </p>
               {selected.descricao && (
-                <p className="text-sm text-slate-600 dark:text-slate-300 mt-2 line-clamp-3">{selected.descricao}</p>
+                <p className="text-sm text-slate-600 dark:text-slate-300 mt-2">{selected.descricao}</p>
               )}
-              {selected.endereco && (
-                <p className="text-xs text-slate-400 dark:text-slate-500 mt-2 flex items-center gap-1"><i className="fa-solid fa-location-dot" /> {selected.endereco}</p>
-              )}
+              <p className="text-xs text-slate-600 dark:text-slate-300 mt-2">
+                Localização: {selected.endereco || selected.bairro?.nome || (
+                  selected.latitude && selected.longitude
+                    ? `latitude ${Number(selected.latitude).toFixed(5)}, longitude ${Number(selected.longitude).toFixed(5)}`
+                    : 'Não informada'
+                )}
+              </p>
               <Link to={`/ocorrencia/${selected.id}`}
                 className="btn-outline text-sm w-full block text-center mt-4">
                 Ver detalhes completos
@@ -115,7 +144,7 @@ export default function Mapa() {
             /* Lista */
             <div className="flex flex-col h-full">
               <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 font-medium">
-                <p role="status" aria-live="polite">{loading ? 'Carregando ocorrências…' : `${ocorrencias.length} ocorrências encontradas.`}</p>
+                <p ref={listaTituloRef} tabIndex="-1" role="status" aria-live="polite">{loading ? 'Carregando ocorrências…' : `${ocorrencias.length} ocorrências encontradas.`}</p>
                 <p className="mt-1">Selecione uma ocorrência na lista ou um marcador no mapa.</p>
                 <button type="button" className="link-brand mt-2 underline" onClick={() => setListaExpandida(value => !value)}>
                   {listaExpandida ? 'Mostrar mapa' : 'Exibir somente a lista'}
@@ -123,17 +152,27 @@ export default function Mapa() {
               </div>
               <div className="overflow-y-auto flex-1">
                 {ocorrencias.map(o => (
-                  <button key={o.id} type="button" onClick={() => setSelected(o)} aria-label={`${o.titulo}, status ${o.status?.nome || 'Não informado'}, ${o.categoria?.nome || 'sem categoria'}${o.bairro ? `, bairro ${o.bairro.nome}` : ''}`}
-                    className="w-full text-left px-4 py-3 border-b border-slate-50 dark:border-slate-800 hover:bg-blue-50 dark:hover:bg-slate-800 transition-colors">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="text-sm font-medium text-slate-900 dark:text-white line-clamp-1 flex-1">{o.titulo}</p>
-                      <StatusBadge nome={o.status?.nome} />
-                    </div>
-                    <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
-                      {o.categoria?.nome}
-                      {o.bairro && <> · {o.bairro.nome}</>}
+                  <article key={o.id} className="px-4 py-3 border-b border-slate-100 dark:border-slate-700">
+                    <button type="button" onClick={event => { itemSelecionadoRef.current = event.currentTarget; setSelected(o); }} aria-label={`Ver detalhes rápidos de ${o.titulo}`}
+                      className="w-full text-left rounded focus-visible:outline">
+                      <span className="block text-sm font-semibold text-slate-900 dark:text-white">{o.titulo}</span>
+                    </button>
+                    <p className="mt-1 text-xs text-slate-700 dark:text-slate-200">
+                      Tipo: {o.categoria?.nome || 'Não informado'}
                     </p>
-                  </button>
+                    <p className="mt-1"><StatusBadge nome={o.status?.nome} /></p>
+                    {o.descricao && <p className="mt-1 text-sm text-slate-700 dark:text-slate-200">{o.descricao}</p>}
+                    <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+                      Localização: {o.endereco || o.bairro?.nome || (
+                        o.latitude && o.longitude
+                          ? `latitude ${Number(o.latitude).toFixed(5)}, longitude ${Number(o.longitude).toFixed(5)}`
+                          : 'Não informada'
+                      )}
+                    </p>
+                    <Link to={`/ocorrencia/${o.id}`} className="link-brand mt-2 inline-block text-sm underline underline-offset-2">
+                      Abrir ocorrência
+                    </Link>
+                  </article>
                 ))}
               </div>
             </div>

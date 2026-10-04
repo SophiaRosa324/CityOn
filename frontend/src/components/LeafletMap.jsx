@@ -59,7 +59,10 @@ export default function LeafletMap({
     if (onMapClick) {
       map.on('click', ({ latlng }) => {
         if (clickMarker.current) map.removeLayer(clickMarker.current);
-        clickMarker.current = L.marker([latlng.lat, latlng.lng]).addTo(map);
+        clickMarker.current = L.marker([latlng.lat, latlng.lng], {
+          title: 'Localização selecionada. Marcador temporário.',
+          alt: 'Localização selecionada',
+        }).addTo(map);
         onMapClick(latlng.lat, latlng.lng);
       });
     }
@@ -100,12 +103,21 @@ export default function LeafletMap({
       });
 
       const statusText = marker.status?.nome || 'Status não informado';
+      const markerDescription = [
+        titulo || 'Ocorrência',
+        marker.categoria ? `Tipo: ${marker.categoria}` : null,
+        `Status: ${statusText}`,
+        marker.endereco || marker.bairro || `Latitude ${Number(lat).toFixed(5)}, longitude ${Number(lng).toFixed(5)}`,
+        marker.descricao || null,
+      ].filter(Boolean).join('. ');
+      const popupContent = document.createElement('div');
+      popupContent.textContent = markerDescription;
       const mapMarker = L.marker([lat, lng], {
         icon,
-        title: `${titulo || 'Ocorrência'}, status: ${statusText}`,
-        alt: `${titulo || 'Ocorrência'}, status: ${statusText}`,
+        title: markerDescription,
+        alt: markerDescription,
       }).addTo(layerGroup.current);
-      mapMarker.bindPopup(titulo ?? '');
+      mapMarker.bindPopup(popupContent);
       if (onMarkerClick) {
         mapMarker.on('click', () => onMarkerClick(marker));
       }

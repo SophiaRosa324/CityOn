@@ -206,7 +206,7 @@ export default function Perfil() {
               <Link key={o.id} to={`/ocorrencia/${o.id}`}
                 className="flex items-center gap-4 px-5 py-4 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
                 {o.imagens?.[0] ? (
-                  <img src={o.imagens[0].url} alt={`Imagem da ocorrência: ${o.titulo}`}
+                  <img src={o.imagens[0].url} alt={`Ocorrência ${o.titulo}${o.categoria?.nome ? `, categoria ${o.categoria.nome}` : ''}${o.bairro?.nome ? `, bairro ${o.bairro.nome}` : ''}${o.endereco ? `, endereço ${o.endereco}` : ''}`}
                     className="w-12 h-12 rounded-lg object-cover flex-shrink-0" />
                 ) : (
                   <div className="w-12 h-12 rounded-lg bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-2xl flex-shrink-0">

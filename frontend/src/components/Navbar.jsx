@@ -39,9 +39,9 @@ export default function Navbar() {
     <nav aria-label="Navegação principal" className="bg-brand border-b border-blue-400/30 sticky top-0 z-50 shadow-lg shadow-blue-950/10 dark:border-blue-200/25">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
         {/* Logo */}
-        <Link to="/" className="flex items-center gap-2 font-extrabold text-white text-xl" aria-label="CityOn - página inicial">
+        <Link to="/" className="flex items-center gap-2 font-extrabold text-white text-xl">
         <span className="w-1O h-10 rounded-xl overflow-hidden flex items-center justify-center">
-          <img src="/logointeira.png" alt="" className="w-full h-full object-contain" />
+          <img src="/logointeira.png" alt="CityOn" className="w-full h-full object-contain" />
         </span>
         </Link>
 
@@ -68,14 +68,15 @@ export default function Navbar() {
             <>
               <Link to="/registrar"
                 className="bg-white text-brand rounded-xl px-4 py-2 text-sm font-semibold hover:bg-blue-50 transition-colors flex items-center gap-1.5">
-                <i aria-hidden="true" className="fa-solid fa-plus" /> Reportar
+                <i aria-hidden="true" className="fa-solid fa-plus" /> Reportar problema
               </Link>
               <Link to="/perfil"
                 className="w-8 h-8 rounded-full bg-blue-950/30 text-white ring-1 ring-white/30 flex items-center justify-center text-sm font-bold uppercase"
-                title={user?.nome}>
+                title={user?.nome}
+                aria-label={`Abrir perfil de ${user?.nome || 'usuário'}`}>
                 {user?.nome?.[0]}
               </Link>
-              <button onClick={handleLogout}
+              <button type="button" onClick={handleLogout}
                 className="text-sm text-blue-100 hover:text-white transition-colors">
                 Sair
               </button>
@@ -114,9 +115,9 @@ export default function Navbar() {
           {isAdmin && link('/admin', 'Admin')}
           {isLogged ? (
             <>
-              {link('/registrar', <><i className="fa-solid fa-plus mr-1.5" />Reportar</>)}
+              {link('/registrar', <><i aria-hidden="true" className="fa-solid fa-plus mr-1.5" />Reportar problema</>)}
               {link('/perfil', 'Meu Perfil')}
-              <button onClick={handleLogout}
+              <button type="button" onClick={handleLogout}
                 className="text-sm text-left text-blue-100 font-medium">
                 Sair
               </button>
