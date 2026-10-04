@@ -255,6 +255,10 @@ html:not(.dark)[data-contrast="high"] .accessibility-trigger * {
 html:not(.dark)[data-contrast="high"] .accessibility-reset {
   color: #ff0 !important;
 }
+html:not(.dark)[data-contrast="high"] .card,
+html:not(.dark)[data-contrast="high"] .card :not([aria-hidden="true"]) {
+  color: #fff !important;
+}
 html:not(.dark)[data-contrast="high"] footer .text-white,
 html:not(.dark)[data-contrast="high"] footer .text-slate-300,
 html:not(.dark)[data-contrast="high"] footer .text-slate-400,
