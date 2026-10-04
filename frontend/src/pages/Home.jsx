@@ -66,11 +66,11 @@ export default function Home() {
       <section className="relative isolate overflow-hidden bg-brand text-white px-4 py-20 md:py-24" aria-label="Apresentação do CityOn">
         <div className="absolute -right-20 -top-20 h-80 w-80 rounded-full bg-white/10" /><div className="absolute -bottom-32 -left-24 h-96 w-96 rounded-full bg-blue-300/15" />
         <div className="max-w-5xl mx-auto text-center relative min-h-[270px] flex flex-col justify-center">
-          <div aria-live="polite" aria-atomic="true">
+          <div className="min-h-[16rem] md:min-h-[15rem]" aria-live="polite" aria-atomic="true">
           <p className="mb-3 text-sm font-semibold uppercase tracking-[.2em] text-blue-100">{current.eyebrow}</p>
           <i className={`fa-solid ${current.icon} absolute right-4 top-8 hidden text-7xl text-white/15 md:block`} />
-          <h1 className="text-3xl md:text-5xl font-bold mb-5 leading-tight animate-fade-up">{current.title}</h1>
-          <p className="text-blue-50/90 text-lg mb-8 max-w-xl mx-auto animate-fade-up">{current.text}</p>
+          <h1 className={`text-3xl md:text-5xl font-bold mb-5 leading-tight ${reduceMotion ? '' : 'animate-fade-up'}`}>{current.title}</h1>
+          <p className={`text-blue-50/90 text-lg mb-8 max-w-xl mx-auto ${reduceMotion ? '' : 'animate-fade-up'}`}>{current.text}</p>
           </div>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Link to="/registrar" className="bg-white text-brand font-bold px-6 py-3 rounded-xl hover:bg-blue-50 transition-colors">
@@ -88,7 +88,7 @@ export default function Home() {
 
       {/* Stats */}
       {stats && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 -mt-8">
+        <section className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <Reveal><StatCard label="Total reportados" value={stats.total} icon={<i className="fa-solid fa-clipboard-list" />} color="blue" /></Reveal><Reveal delay={80}><StatCard label="Pendentes" value={stats.pendentes} icon={<i className="fa-solid fa-hourglass-half" />} color="yellow" /></Reveal><Reveal delay={160}><StatCard label="Urgentes" value={stats.urgentes} icon={<i className="fa-solid fa-triangle-exclamation" />} color="red" /></Reveal><Reveal delay={240}><StatCard label="Resolvidos" value={stats.resolvidos} icon={<i className="fa-solid fa-circle-check" />} color="green" /></Reveal>
           </div>
