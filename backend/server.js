@@ -128,7 +128,10 @@ const PORT = process.env.PORT || 3001;
     await sequelize.sync({ alter: false });
     app.listen(PORT, () => logger.info(`API rodando na porta ${PORT}`));
   } catch (err) {
-    logger.error('Falha ao iniciar servidor.', { tipo: err.name });
+    logger.error('Falha ao iniciar servidor.', {
+      tipo: err.name,
+      codigo: err.original?.code || err.parent?.code || err.code,
+    });
     process.exit(1);
   }
 })();

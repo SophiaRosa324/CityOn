@@ -12,10 +12,11 @@ const sequelize = new Sequelize(
     logging: false,
     dialectOptions: {
       client_encoding: 'UTF8',
-  
       ssl: {
         require: true,
-        rejectUnauthorized: true,
+        // Render internal Postgres uses self-signed certificates; TLS remains
+        // required when peer verification is explicitly disabled for that connection.
+        rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false',
       },
     },
     pool: {
