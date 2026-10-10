@@ -1,7 +1,11 @@
 ﻿import axios from "axios";
 
+const API_URL = import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '') || "/api";
+const API_FALLBACK_URL = import.meta.env.VITE_API_FALLBACK_URL?.trim().replace(/\/+$/, '');
+let activeApiUrl = API_URL;
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "/api",
+  baseURL: activeApiUrl,
 });
 
 // Attach token
@@ -15,6 +19,29 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (r) => r,
   (error) => {
+    const config = error.config;
+    const unavailable = !error.response || [502, 503, 504].includes(error.response.status);
+
+    if (
+      API_FALLBACK_URL &&
+      API_FALLBACK_URL !== API_URL &&
+      activeApiUrl === API_URL &&
+      unavailable &&
+      config &&
+      !config._fallbackAttempted
+    ) {
+      activeApiUrl = API_FALLBACK_URL;
+      api.defaults.baseURL = API_FALLBACK_URL;
+
+      const method = (config.method || 'get').toLowerCase();
+      if (method === 'get' || method === 'head') {
+        config.baseURL = API_FALLBACK_URL;
+        config._fallbackAttempted = true;
+        return api.request(config);
+      }
+      // Do not replay writes: the primary may have committed before the failure.
+    }
+
     const url = error.config?.url || '';
     const handledByAuthForm = /^\/auth\/(login|registro|google)(\/|$)/.test(url);
     if (error.response?.status === 401 && !handledByAuthForm) {
