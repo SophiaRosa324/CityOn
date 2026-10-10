@@ -65,8 +65,8 @@ export default function Home() {
       {/* Hero */}
       <section className="relative isolate overflow-hidden bg-brand text-white px-4 py-20 md:py-24" aria-label="Apresentação do CityOn">
         <div className="absolute -right-20 -top-20 h-80 w-80 rounded-full bg-white/10" /><div className="absolute -bottom-32 -left-24 h-96 w-96 rounded-full bg-blue-300/15" />
-        <div className="max-w-5xl mx-auto text-center relative min-h-[270px] flex flex-col justify-center">
-          <div className="min-h-[16rem] md:min-h-[15rem]" aria-live="polite" aria-atomic="true">
+        <div className="max-w-5xl mx-auto text-center relative min-h-67.5 flex flex-col justify-center">
+          <div className="min-h-64 md:min-h-60" aria-live="polite" aria-atomic="true">
           <p className="mb-3 text-sm font-semibold uppercase tracking-[.2em] text-blue-100">{current.eyebrow}</p>
           <i className={`fa-solid ${current.icon} absolute right-4 top-8 hidden text-7xl text-white/15 md:block`} />
           <h1 className={`text-3xl md:text-5xl font-bold mb-5 leading-tight ${reduceMotion ? '' : 'animate-fade-up'}`}>{current.title}</h1>
