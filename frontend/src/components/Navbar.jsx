@@ -124,22 +124,65 @@ export default function Navbar() {
           )}
         </div>
 
-        {/* Mobile toggle */}
-        <div className="md:hidden flex items-center gap-2">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            disabled={highContrast}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/10 text-lg text-white"
-            aria-label={highContrast ? 'Modo escuro obrigatório durante o alto contraste' : isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
-            title={highContrast ? 'Desative o alto contraste para alterar o tema' : isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
+      {/* Mobile toggle */}
+      <div className="md:hidden flex items-center gap-2">
+        <button
+          type="button"
+          onClick={toggleTheme}
+          disabled={highContrast}
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/10 text-lg text-white"
+          aria-label={
+            highContrast
+              ? 'Modo escuro obrigatório durante o alto contraste'
+              : isDark
+                ? 'Ativar modo claro'
+                : 'Ativar modo escuro'
+          }
+          title={
+            highContrast
+              ? 'Desative o alto contraste para alterar o tema'
+              : isDark
+                ? 'Ativar modo claro'
+                : 'Ativar modo escuro'
+          }
+        >
+          <i
+            aria-hidden="true"
+            className={`fa-solid ${isDark ? 'fa-sun' : 'fa-moon'}`}
+          />
+        </button>
+      
+        {isLogged ? (
+          <Link
+            to="/perfil"
+            className="w-9 h-9 rounded-full bg-blue-950/30 text-white ring-1 ring-white/30 flex items-center justify-center text-sm font-bold uppercase"
+            title={user?.nome}
+            aria-label={`Abrir perfil de ${user?.nome || 'usuário'}`}
           >
-            <i aria-hidden="true" className={`fa-solid ${isDark ? 'fa-sun' : 'fa-moon'}`} />
-          </button>
-          <button type="button" onClick={() => setOpen(!open)} className="p-2 text-white text-xl" aria-label={open ? 'Fechar menu' : 'Abrir menu'} aria-expanded={open} aria-controls="mobile-navigation">
-            <i aria-hidden="true" className={`fa-solid ${open ? 'fa-xmark' : 'fa-bars'}`} />
-          </button>
-        </div>
+            {user?.nome?.[0]}
+          </Link>
+        ) : (
+          <Link
+            to="/cadastro"
+            className="bg-white text-brand rounded-xl px-3 py-2 text-sm font-semibold hover:bg-blue-50 transition-colors"
+          >
+            Cadastrar
+          </Link>
+        )}
+      
+        <button
+          type="button"
+          onClick={() => setOpen(!open)}
+          className="p-2 text-white text-xl"
+          aria-label={open ? 'Fechar menu' : 'Abrir menu'}
+          aria-expanded={open}
+          aria-controls="mobile-navigation"
+        >
+          <i
+            aria-hidden="true"
+            className={`fa-solid ${open ? 'fa-xmark' : 'fa-bars'}`}
+          />
+        </button>
       </div>
 
       {/* Mobile menu */}
@@ -152,20 +195,22 @@ export default function Navbar() {
           {isLogged ? (
             <>
               {link('/registrar', <><i aria-hidden="true" className="fa-solid fa-plus mr-1.5" />Reportar problema</>)}
-              {link('/perfil', 'Meu Perfil')}
-              <button type="button" onClick={handleLogout}
-                className="text-sm text-left text-blue-100 font-medium">
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="text-sm text-left text-blue-100 font-medium"
+              >
                 Sair
               </button>
             </>
           ) : (
             <>
               {link('/login', 'Entrar')}
-              {link('/cadastro', 'Cadastrar')}
             </>
           )}
         </div>
       )}
+      </div>
     </nav>
   );
 }
