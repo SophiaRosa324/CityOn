@@ -88,7 +88,7 @@ export default function Home() {
 
       {/* Stats */}
       {stats && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6">
+        <section className="relative -top-3 z-10 max-w-7xl mx-auto px-4 sm:px-6">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <Reveal><StatCard label="Total reportados" value={stats.total} icon={<i className="fa-solid fa-clipboard-list" />} color="blue" /></Reveal><Reveal delay={80}><StatCard label="Pendentes" value={stats.pendentes} icon={<i className="fa-solid fa-hourglass-half" />} color="yellow" /></Reveal><Reveal delay={160}><StatCard label="Urgentes" value={stats.urgentes} icon={<i className="fa-solid fa-triangle-exclamation" />} color="red" /></Reveal><Reveal delay={240}><StatCard label="Resolvidos" value={stats.resolvidos} icon={<i className="fa-solid fa-circle-check" />} color="green" /></Reveal>
           </div>
