@@ -21,11 +21,12 @@ api.interceptors.response.use(
   (error) => {
     const config = error.config;
     const unavailable = !error.response || [502, 503, 504].includes(error.response.status);
+    const failedOverPrimary = config?.baseURL === API_URL;
 
     if (
       API_FALLBACK_URL &&
       API_FALLBACK_URL !== API_URL &&
-      activeApiUrl === API_URL &&
+      failedOverPrimary &&
       unavailable &&
       config &&
       !config._fallbackAttempted
