@@ -1,6 +1,15 @@
 const { Sequelize } = require('sequelize');
 require('dotenv').config();
 
+const ssl = {
+  require: true,
+  rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false',
+};
+
+if (process.env.DB_SSL_CA) {
+  ssl.ca = process.env.DB_SSL_CA.replace(/\\n/g, '\n');
+}
+
 const sequelize = new Sequelize(
   process.env.DB_NAME,
   process.env.DB_USER,
@@ -12,12 +21,7 @@ const sequelize = new Sequelize(
     logging: false,
     dialectOptions: {
       client_encoding: 'UTF8',
-      ssl: {
-        require: true,
-        // Render internal Postgres uses self-signed certificates; TLS remains
-        // required when peer verification is explicitly disabled for that connection.
-        rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false',
-      },
+      ssl,
     },
     pool: {
       max: 5,
