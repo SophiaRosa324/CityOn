@@ -20,10 +20,29 @@ app.set('trust proxy', 1);
 
 // ── Segurança HTTP ───────────────────────────────────────────
 app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'none'"],
+      baseUri: ["'none'"],
+      frameAncestors: ["'none'"],
+      formAction: ["'none'"],
+      objectSrc: ["'none'"],
+    },
+  },
+  hsts: false,
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+  frameguard: { action: 'deny' },
   crossOriginResourcePolicy: { policy: 'cross-origin' }, // permite servir imagens
   // O popup do Google/Firebase precisa conservar a referência à janela de origem.
   crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
 }));
+
+app.use((req, res, next) => {
+  if (process.env.NODE_ENV === 'production' && req.secure) {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000');
+  }
+  next();
+});
 
 // ── CORS ─────────────────────────────────────────────────────
 const origensFixas = process.env.CORS_ORIGIN
@@ -49,7 +68,7 @@ app.use(cors({
   origin: process.env.NODE_ENV === 'production'
     ? (origin, callback) => {
         if (origemPermitida(origin)) return callback(null, true);
-        logger.warn('CORS bloqueado', { origin });
+          logger.warn('Requisição bloqueada por CORS.');
         return callback(new Error('Não permitido pelo CORS'));
       }
     : '*',
@@ -80,13 +99,15 @@ app.use((err, _req, res, _next) => {
     return res.status(400).json({ erro: 'Arquivo muito grande. Máximo 5MB.' });
   if (err.code === 'LIMIT_FILE_COUNT')
     return res.status(400).json({ erro: 'Máximo 5 arquivos por envio.' });
+  if (err.message === 'Somente imagens JPEG, PNG ou WebP são aceitas.')
+    return res.status(400).json({ erro: 'Somente imagens JPEG, PNG ou WebP são aceitas.' });
   if (err.message?.includes('imagem'))
-    return res.status(400).json({ erro: err.message });
+    return res.status(400).json({ erro: 'Arquivo inválido. Envie uma imagem JPEG, PNG ou WebP.' });
 
   if (err.message === 'Não permitido pelo CORS')
     return res.status(403).json({ erro: 'Origem não autorizada.' });
 
-  logger.error('Erro não tratado', { erro: err.message, stack: err.stack });
+  logger.error('Falha ao processar requisição.');
   res.status(500).json({ erro: 'Erro interno do servidor.' });
 });
 
@@ -98,12 +119,16 @@ const PORT = process.env.PORT || 3001;
 
 (async () => {
   try {
+    if (!process.env.JWT_SECRET || Buffer.byteLength(process.env.JWT_SECRET) < 32) {
+      throw new Error('JWT_SECRET deve conter pelo menos 32 bytes.');
+    }
+
     await sequelize.authenticate();
     logger.info('Banco de dados conectado.');
     await sequelize.sync({ alter: false });
     app.listen(PORT, () => logger.info(`API rodando na porta ${PORT}`));
   } catch (err) {
-    logger.error('Falha ao iniciar servidor', { erro: err.message });
+    logger.error('Falha ao iniciar servidor.', { tipo: err.name });
     process.exit(1);
   }
 })();

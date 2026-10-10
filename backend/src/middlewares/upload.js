@@ -64,7 +64,7 @@ async function processarImagens(req, _res, next) {
     for (const arquivo of arquivos) {
       // Filtro 2 de 2: verifica magic numbers reais do arquivo
       if (!verificarMagicNumbers(arquivo.buffer)) {
-        return next(new Error(`Arquivo "${arquivo.originalname}" não é uma imagem válida.`));
+        return next(new Error('Arquivo não é uma imagem válida.'));
       }
 
       // Comprime e converte para WebP (melhor compressão)
@@ -82,14 +82,13 @@ async function processarImagens(req, _res, next) {
       arquivo.filename  = nomeArquivo;
 
       logger.info('Imagem enviada ao Supabase Storage', {
-        original: arquivo.originalname,
         arquivo:  nomeArquivo,
       });
     }
 
     next();
   } catch (err) {
-    logger.error('Erro ao processar imagem', { erro: err.message });
+    logger.error('Falha ao processar imagem.', { tipo: err.name });
     next(err);
   }
 }

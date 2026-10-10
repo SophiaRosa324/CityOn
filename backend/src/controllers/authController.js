@@ -4,16 +4,17 @@ const crypto   = require('crypto');
 const { Usuario, Ocorrencia, AuditoriaLogin } = require('../models');
 const logger   = require('../utils/logger');
 const { firebaseAuth } = require('../config/firebaseAdmin');
+const responderErroInterno = require('../utils/responderErroInterno');
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 const gerarToken = (usuario) =>
   jwt.sign({ id: usuario.id, papel: usuario.papel }, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRES_IN || '7d',
+    algorithm: 'HS256',
   });
 
-const getIP = (req) =>
-  req.headers['x-forwarded-for']?.split(',')[0].trim() || req.socket.remoteAddress || '';
+const getIP = (req) => req.ip || req.socket.remoteAddress || '';
 
 async function validarTokenEmail(idToken) {
   const auth = firebaseAuth();
@@ -61,7 +62,7 @@ async function obterUsuarioEmail(dados, nomeInformado, ip) {
       senha_hash: await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 12),
       email_verificado: true,
     });
-    logger.info('Novo usuario registrado com e-mail Firebase', { id: usuario.id, email: usuario.email });
+    logger.info('Novo usuário registrado com e-mail Firebase.');
   } else {
     // A verificacao Firebase prova o controle do endereco; o papel e os demais
     // dados locais permanecem intactos para nao alterar privilegios existentes.
@@ -101,13 +102,13 @@ exports.registro = async (req, res) => {
       ip: getIP(req),
       user_agent: req.headers['user-agent'] || '',
       sucesso: true,
-    }).catch(() => {});
+    }).catch(() => logger.warn('Falha ao registrar auditoria de autenticação.'));
 
     logger.info('Cadastro por e-mail confirmado pelo Firebase', { id: usuario.id });
     return responderComSessao(res, usuario);
   } catch (err) {
     if (err.status) return res.status(err.status).json({ erro: err.message, codigo: err.codigo });
-    logger.error('Erro no registro Firebase', { erro: err.message });
+    logger.error('Falha no cadastro Firebase.', { tipo: err.name });
     return res.status(500).json({ erro: 'Erro ao processar cadastro.' });
   }
 };
@@ -127,7 +128,7 @@ exports.login = async (req, res) => {
 
     await AuditoriaLogin.create({
       usuario_id: usuario?.id || null, email: emailNormalizado, ip, user_agent, sucesso: Boolean(usuario),
-    }).catch(() => {});
+    }).catch(() => logger.warn('Falha ao registrar auditoria de autenticação.'));
 
     if (!usuario) {
       return res.status(404).json({
@@ -137,11 +138,11 @@ exports.login = async (req, res) => {
     }
 
     await usuario.update({ email_verificado: true, ultimo_acesso: new Date(), ultimo_ip: ip });
-    logger.info('Login por e-mail Firebase realizado', { id: usuario.id, ip });
+    logger.info('Login por e-mail Firebase realizado.');
     return responderComSessao(res, usuario);
   } catch (err) {
     if (err.status) return res.status(err.status).json({ erro: err.message, codigo: err.codigo });
-    logger.error('Erro no login', { erro: err.message });
+    logger.error('Falha no login.', { tipo: err.name });
     res.status(500).json({ erro: 'Erro ao processar login.' });
   }
 };
@@ -163,7 +164,7 @@ exports.loginGoogle = async (req, res) => {
       return res.status(503).json({ erro: 'Login com Google ainda não está configurado.' });
     }
 
-    const dados = await auth.verifyIdToken(idToken);
+    const dados = await auth.verifyIdToken(idToken, true);
     if (dados.firebase?.sign_in_provider !== 'google.com' || !dados.email || !dados.email_verified) {
       return res.status(401).json({ erro: 'Não foi possível confirmar a conta Google.' });
     }
@@ -184,7 +185,7 @@ exports.loginGoogle = async (req, res) => {
         email_verificado: true,
         avatar_url: avatarGoogle,
       });
-      logger.info('Novo usuário registrado com Google', { id: usuario.id, email: usuario.email });
+      logger.info('Novo usuário registrado com Google.');
     } else {
       await usuario.update({
         email_verificado: true,
@@ -196,7 +197,7 @@ exports.loginGoogle = async (req, res) => {
 
     await AuditoriaLogin.create({
       usuario_id: usuario.id, email: emailGoogle, ip, user_agent, sucesso: true,
-    }).catch(() => {});
+    }).catch(() => logger.warn('Falha ao registrar auditoria de autenticação.'));
 
     const token = gerarToken(usuario);
     res.json({
@@ -204,7 +205,7 @@ exports.loginGoogle = async (req, res) => {
       usuario: { id: usuario.id, nome: usuario.nome, email: usuario.email, papel: usuario.papel },
     });
   } catch (err) {
-    logger.warn('Falha no login com Google', { erro: err.message });
+    logger.warn('Falha no login com Google.', { tipo: err.name });
     res.status(401).json({ erro: 'Não foi possível validar o login com Google.' });
   }
 };
@@ -222,7 +223,7 @@ exports.perfil = async (req, res) => {
 
     res.json({ usuario, stats: { total, resolvidos } });
   } catch (err) {
-    res.status(500).json({ erro: err.message });
+    responderErroInterno(res, err);
   }
 };
 
@@ -277,6 +278,6 @@ exports.atualizarPerfil = async (req, res) => {
     }
     if (err.status) return res.status(err.status).json({ erro: err.message, codigo: err.codigo });
     logger.error('Erro ao atualizar perfil', { erro: err.message });
-    res.status(500).json({ erro: 'Erro ao atualizar perfil.' });
+    responderErroInterno(res, err);
   }
 };

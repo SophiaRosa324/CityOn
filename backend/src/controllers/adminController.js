@@ -2,6 +2,7 @@ const { Op, QueryTypes } = require('sequelize');
 const { sequelize, Ocorrencia, Status, Categoria, Bairro,
         Usuario, HistoricoStatus, Imagem, AuditoriaLogin, ChamadoExclusao } = require('../models');
 const logger = require('../utils/logger');
+const responderErroInterno = require('../utils/responderErroInterno');
 const { ficaEmSorocaba } = require('../utils/geografia');
 
 const isSuperAdmin = (req) => req.usuario && req.usuario.papel === 'super_admin';
@@ -28,7 +29,7 @@ exports.stats = async (_req, res) => {
     const deletadas  = await Ocorrencia.count({ where: { deletado_em: { [Op.ne]: null } } });
     res.json({ total, pendentes, urgentes, analise, resolvidos, usuarios, deletadas });
   } catch (err) {
-    res.status(500).json({ erro: err.message });
+    responderErroInterno(res, err);
   }
 };
 
@@ -109,8 +110,7 @@ exports.graficos = async (req, res) => {
       categoriaStats,
     });
   } catch (err) {
-    logger.error('Erro nos gráficos', { erro: err.message });
-    res.status(500).json({ erro: err.message });
+    responderErroInterno(res, err);
   }
 };
 
@@ -145,7 +145,7 @@ exports.listar = async (req, res) => {
 
     res.json({ total: count, pagina: Number(page), dados: rows });
   } catch (err) {
-    res.status(500).json({ erro: err.message });
+    responderErroInterno(res, err);
   }
 };
 
@@ -176,7 +176,7 @@ exports.atualizarStatus = async (req, res) => {
     const atualizada = await Ocorrencia.findByPk(ocorrencia.id, { include: includeBase });
     res.json(atualizada);
   } catch (err) {
-    res.status(500).json({ erro: err.message });
+    responderErroInterno(res, err);
   }
 };
 
@@ -216,7 +216,7 @@ exports.editarOcorrencia = async (req, res) => {
     const atualizada = await Ocorrencia.findByPk(ocorrencia.id, { include: includeBase });
     res.json(atualizada);
   } catch (err) {
-    res.status(500).json({ erro: err.message });
+    responderErroInterno(res, err);
   }
 };
 
@@ -248,7 +248,7 @@ exports.abrirChamadoExclusao = async (req, res) => {
       chamado,
     });
   } catch (err) {
-    res.status(500).json({ erro: err.message });
+    responderErroInterno(res, err);
   }
 };
 
@@ -273,7 +273,7 @@ exports.listarChamadosExclusao = async (req, res) => {
 
     res.json(chamados);
   } catch (err) {
-    res.status(500).json({ erro: err.message });
+    responderErroInterno(res, err);
   }
 };
 
@@ -311,7 +311,7 @@ exports.atualizarStatusChamadoExclusao = async (req, res) => {
 
     res.json({ mensagem: status === 'aprovado' ? 'Chamado aprovado e ocorrência removida.' : 'Chamado rejeitado.' });
   } catch (err) {
-    res.status(500).json({ erro: err.message });
+    responderErroInterno(res, err);
   }
 };
 
@@ -331,7 +331,7 @@ exports.deletarOcorrencia = async (req, res) => {
     logger.info('Ocorrência deletada pelo administrador do sistema', { id: ocorrencia.id, admin: req.usuario.id });
     res.json({ mensagem: 'Ocorrência removida.' });
   } catch (err) {
-    res.status(500).json({ erro: err.message });
+    responderErroInterno(res, err);
   }
 };
 
@@ -356,13 +356,17 @@ exports.listarUsuarios = async (req, res) => {
 
     res.json({ total: count, pagina: Number(page), dados: rows });
   } catch (err) {
-    res.status(500).json({ erro: err.message });
+    responderErroInterno(res, err);
   }
 };
 
 // PATCH /api/admin/usuarios/:id/papel
 exports.alterarPapel = async (req, res) => {
   try {
+    if (req.usuario.papel !== 'super_admin') {
+      return res.status(403).json({ erro: 'Somente o administrador do sistema pode alterar papéis.' });
+    }
+
     const { papel } = req.body;
     if (!['cidadao', 'admin', 'super_admin'].includes(papel))
       return res.status(400).json({ erro: 'Papel inválido.' });
@@ -375,10 +379,10 @@ exports.alterarPapel = async (req, res) => {
       return res.status(400).json({ erro: 'Você não pode alterar o próprio papel.' });
 
     await usuario.update({ papel });
-    logger.info('Papel alterado', { usuario_id: usuario.id, novo_papel: papel, admin: req.usuario.id });
+    logger.info('Papel de usuário alterado.');
     res.json({ mensagem: `Papel alterado para ${papel}.` });
   } catch (err) {
-    res.status(500).json({ erro: err.message });
+    responderErroInterno(res, err);
   }
 };
 
@@ -398,20 +402,20 @@ exports.auditoriaLogin = async (req, res) => {
 
     res.json({ total: count, pagina: Number(page), dados: rows });
   } catch (err) {
-    res.status(500).json({ erro: err.message });
+    responderErroInterno(res, err);
   }
 };
 
 // Helpers de listagem
 exports.listarCategorias = async (_req, res) => {
   try { res.json(await Categoria.findAll({ order: [['nome', 'ASC']] })); }
-  catch (err) { res.status(500).json({ erro: err.message }); }
+  catch (err) { responderErroInterno(res, err); }
 };
 exports.listarStatus = async (_req, res) => {
   try { res.json(await Status.findAll()); }
-  catch (err) { res.status(500).json({ erro: err.message }); }
+  catch (err) { responderErroInterno(res, err); }
 };
 exports.listarBairros = async (_req, res) => {
   try { res.json(await Bairro.findAll({ order: [['nome', 'ASC']] })); }
-  catch (err) { res.status(500).json({ erro: err.message }); }
+  catch (err) { responderErroInterno(res, err); }
 };

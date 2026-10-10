@@ -212,7 +212,7 @@ CityOn/
 
 Antes de iniciar o projeto, é necessário ter:
 
-- [Node.js](https://nodejs.org/) instalado.
+- [Node.js](https://nodejs.org/) 20.19 ou superior.
 - npm, instalado junto com o Node.js.
 - [PostgreSQL](https://www.postgresql.org/) configurado.
 - Git para clonar o repositório.
@@ -261,10 +261,10 @@ Entre na pasta do backend:
 cd backend
 ```
 
-Instale as dependências:
+Instale as dependências a partir do lockfile:
 
 ```bash
-npm install
+npm ci
 ```
 
 Crie um arquivo `.env` com base no `.env.example`:
@@ -298,10 +298,10 @@ Abra outro terminal na raiz do projeto e entre na pasta do frontend:
 cd frontend
 ```
 
-Instale as dependências:
+Instale as dependências a partir do lockfile:
 
 ```bash
-npm install
+npm ci
 ```
 
 Crie o arquivo `.env` com base no exemplo:
@@ -366,6 +366,17 @@ As variáveis devem ser configuradas nos arquivos `.env` de cada parte da aplica
 | `VITE_FIREBASE_APP_ID` | Identificador do aplicativo no Firebase. |
 
 **Importante:** nunca envie arquivos `.env`, senhas, tokens ou chaves privadas para o GitHub. Utilize valores próprios para cada ambiente e não mantenha credenciais padrão em produção.
+Gere `JWT_SECRET` com pelo menos 32 bytes aleatórios (por exemplo, `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`), guarde-o somente no gerenciador de segredos do ambiente e faça a rotação com controle: tokens JWT existentes deixarão de funcionar quando a chave mudar. As chaves `VITE_FIREBASE_*` são incorporadas ao bundle e não devem ser tratadas como segredos; restrinja seu uso no Firebase por domínio, APIs e regras.
+
+### <samp> Segurança em produção e manutenção </samp>
+
+- O frontend publicado na Vercel recebe HTTPS pela plataforma; o backend deve ficar atrás de um proxy confiável que encerre TLS e envie `X-Forwarded-Proto: https` (por exemplo, o proxy do Render). `trust proxy = 1` pressupõe exatamente um proxy confiável entre a Internet e o Express. Confirme essa topologia ao mudar de hospedagem. A API não redireciona HTTP para HTTPS para evitar loops no proxy.
+- A Vercel publica HSTS no frontend. A API define HSTS por um ano somente em produção quando `req.secure` indica HTTPS através do proxy. Não se usa `includeSubDomains` nem `preload` para não impor HTTPS a domínios que possam ter outra configuração. O frontend também publica CSP, MIME sniffing, proteção contra framing e Referrer-Policy. A CSP permite os hosts necessários para Firebase/Google Auth (incluindo reCAPTCHA), OpenStreetMap/Nominatim, Leaflet, Supabase, Google Fonts e Font Awesome; estilos inline são permitidos para Leaflet e componentes com estilos dinâmicos. Se `VITE_API_URL` apontar para outro host, inclua somente esse host em `connect-src` em `frontend/vercel.json`. Revise a CSP ao adicionar integrações.
+- A conexão PostgreSQL valida o certificado TLS. Se o provedor usar uma CA privada, configure essa CA na infraestrutura em vez de desativar a validação.
+- Não versione `.env` nem credenciais. O workflow de segurança executa Gitleaks sobre o histórico e `npm audit` nos dois projetos, além do build do frontend e checagem sintática do backend. Dependências devem ser instaladas com `npm ci`; atualize dependências e lockfiles, avalie breaking changes e resolva alertas antes de integrar.
+- Vite/Tailwind CSS e React Router foram atualizados para novas versões principais para remover advisories; mantenha os lockfiles revisados e valide rotas, estilos e builds ao atualizar. A exportação XLSX usa ExcelJS; seu UUID transitivo é fixado na linha corrigida por override e deve ser reavaliado quando o pacote for atualizado.
+- O backend verifica a revogação do ID token Firebase no login e restringe operações de papéis a `super_admin`. Dados de auditoria de login (e-mail, IP e agente do navegador) continuam armazenados no banco para fins de auditoria; controle o acesso administrativo e defina retenção e descarte conforme a política de privacidade do serviço.
+- MFA administrativo e encerramento de todas as sessões/rotação de refresh tokens não fazem parte do fluxo atual: o frontend mantém um JWT bearer de sete dias em `localStorage`, e o backend não tem sessão persistente nem lista de revogação própria para esses JWTs. Um fluxo seguro requer primeiro desenho e migração de sessões/refresh tokens rotativos com revogação e testes; MFA também requer UX de matrícula, recuperação e validação obrigatória da claim/segundo fator antes de emitir o JWT CityOn. Não habilite esses recursos parcialmente.
 
 ### <samp> Configurar confirmação de e-mail pelo Firebase </samp>
 
@@ -489,6 +500,8 @@ O projeto inclui mecanismos para reforçar a segurança da aplicação:
 - Separação das credenciais do backend por meio de variáveis de ambiente.
 - Validação de tokens do Firebase no backend para o fluxo de autenticação com Google.
 - Registro de logs para apoiar o monitoramento e a análise de eventos.
+- Auditoria automatizada de dependências e detecção de segredos no CI.
+- Política de segurança de conteúdo e HSTS condicionado a HTTPS em produção.
 
 Esses mecanismos contribuem para reduzir riscos, mas não substituem testes de segurança, revisão de permissões, atualização de dependências e configuração adequada do ambiente de produção.
 

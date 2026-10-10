@@ -4,6 +4,7 @@ const { Op, fn, col, literal, QueryTypes } = require('sequelize');
 const { sequelize, Ocorrencia, Imagem, Status, Categoria, Bairro,
         Usuario, HistoricoStatus, Voto, Favorito } = require('../models');
 const logger = require('../utils/logger');
+const responderErroInterno = require('../utils/responderErroInterno');
 const { ficaEmSorocaba } = require('../utils/geografia');
 
 // Filtro padrão: exclui soft-deleted
@@ -79,8 +80,7 @@ exports.listar = async (req, res) => {
 
     res.json({ total: count, pagina: Number(page), dados: rows });
   } catch (err) {
-    logger.error('Erro ao listar ocorrências', { erro: err.message });
-    res.status(500).json({ erro: err.message });
+    responderErroInterno(res, err);
   }
 };
 
@@ -104,7 +104,7 @@ exports.detalhe = async (req, res) => {
     if (!ocorrencia) return res.status(404).json({ erro: 'Ocorrência não encontrada.' });
     res.json(ocorrencia);
   } catch (err) {
-    res.status(500).json({ erro: err.message });
+    responderErroInterno(res, err);
   }
 };
 
@@ -161,8 +161,7 @@ exports.criar = async (req, res) => {
     const completa = await Ocorrencia.findByPk(ocorrencia.id, { include: includeBase });
     res.status(201).json(completa);
   } catch (err) {
-    logger.error('Erro ao criar ocorrência', { erro: err.message });
-    res.status(500).json({ erro: err.message });
+    responderErroInterno(res, err);
   }
 };
 
@@ -206,8 +205,7 @@ exports.editar = async (req, res) => {
     const atualizada = await Ocorrencia.findByPk(ocorrencia.id, { include: includeBase });
     res.json(atualizada);
   } catch (err) {
-    logger.error('Erro ao editar ocorrência', { erro: err.message });
-    res.status(500).json({ erro: err.message });
+    responderErroInterno(res, err);
   }
 };
 
@@ -229,8 +227,7 @@ exports.deletar = async (req, res) => {
     logger.info('Ocorrência deletada (soft)', { id: ocorrencia.id, executor: req.usuario.id });
     res.json({ mensagem: 'Ocorrência removida com sucesso.' });
   } catch (err) {
-    logger.error('Erro ao deletar ocorrência', { erro: err.message });
-    res.status(500).json({ erro: err.message });
+    responderErroInterno(res, err);
   }
 };
 
@@ -254,8 +251,7 @@ exports.votar = async (req, res) => {
 
     res.json({ votos: ocorrencia.votos, ja_votou: true });
   } catch (err) {
-    logger.error('Erro ao registrar voto', { erro: err.message });
-    res.status(500).json({ erro: err.message });
+    responderErroInterno(res, err);
   }
 };
 
@@ -277,7 +273,7 @@ exports.favoritar = async (req, res) => {
     await Favorito.create({ usuario_id: req.usuario.id, ocorrencia_id: id });
     res.json({ favoritado: true });
   } catch (err) {
-    res.status(500).json({ erro: err.message });
+    responderErroInterno(res, err);
   }
 };
 
@@ -304,7 +300,7 @@ exports.favoritos = async (req, res) => {
     const ocorrenciasOrdenadas = ids.map(id => ocorrencias.find(o => o.id === id)).filter(Boolean);
     res.json(ocorrenciasOrdenadas);
   } catch (err) {
-    res.status(500).json({ erro: err.message });
+    responderErroInterno(res, err);
   }
 };
 
@@ -318,7 +314,7 @@ exports.minhas = async (req, res) => {
     });
     res.json(ocorrencias);
   } catch (err) {
-    res.status(500).json({ erro: err.message });
+    responderErroInterno(res, err);
   }
 };
 
@@ -333,7 +329,7 @@ exports.statsPublicas = async (_req, res) => {
     const resolvidos = await Ocorrencia.count({ where: { status_id: 4, ...NAO_DELETADO } });
     res.json({ total, pendentes, urgentes, resolvidos });
   } catch (err) {
-    res.status(500).json({ erro: err.message });
+    responderErroInterno(res, err);
   }
 };
 
@@ -346,7 +342,7 @@ exports.favoritoStatus = async (req, res) => {
     });
     res.json({ favoritado: !!favorito });
   } catch (err) {
-    res.status(500).json({ erro: err.message });
+    responderErroInterno(res, err);
   }
 };
 
@@ -360,6 +356,6 @@ exports.votoStatus = async (req, res) => {
     });
     res.json({ ja_votou: !!voto });
   } catch (err) {
-    res.status(500).json({ erro: err.message });
+    responderErroInterno(res, err);
   }
 };

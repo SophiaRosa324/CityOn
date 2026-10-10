@@ -137,11 +137,21 @@ export default function Admin() {
       }));
 
       if (tipo === 'excel') {
-        const XLSX = await import('xlsx');
-        const planilha = XLSX.utils.json_to_sheet(linhas);
-        const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, planilha, 'Ocorrências');
-        XLSX.writeFile(workbook, `ocorrencias-${new Date().toISOString().slice(0, 10)}.xlsx`);
+        const ExcelJS = await import('exceljs');
+        const workbook = new ExcelJS.Workbook();
+        const planilha = workbook.addWorksheet('Ocorrências');
+        planilha.columns = Object.keys(linhas[0]).map(chave => ({ header: chave, key: chave }));
+        planilha.addRows(linhas);
+
+        const arquivo = await workbook.xlsx.writeBuffer();
+        const url = URL.createObjectURL(new Blob([arquivo], {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `ocorrencias-${new Date().toISOString().slice(0, 10)}.xlsx`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 0);
         return;
       }
 
@@ -175,7 +185,7 @@ export default function Admin() {
 
       doc.save(`ocorrencias-${new Date().toISOString().slice(0, 10)}.pdf`);
     } catch (error) {
-      console.error('Erro ao exportar ocorrências:', error);
+      console.error('Falha ao exportar ocorrências.');
       alert(error.response?.data?.erro || 'Erro ao exportar os dados.');
     } finally {
       setExportando(false);
@@ -558,11 +568,11 @@ export default function Admin() {
                         {u.ultimo_ip || '—'}
                       </td>
                       <td className="px-4 py-3">
-                      <button type="button" onClick={() => alterarPapel(u.id, u.papel)} aria-label={`${u.papel === 'super_admin' ? 'Rebaixar' : u.papel === 'admin' ? 'Promover' : 'Tornar administrador'} ${u.nome}`}
+                      {isSuperAdmin && <button type="button" onClick={() => alterarPapel(u.id, u.papel)} aria-label={`${u.papel === 'super_admin' ? 'Rebaixar' : u.papel === 'admin' ? 'Promover' : 'Tornar administrador'} ${u.nome}`}
                         className="flex items-center gap-1.5 text-xs bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 px-2 py-1 rounded hover:bg-slate-200 dark:hover:bg-slate-600 font-medium transition-colors">
                         <i className={`fa-solid ${u.papel === 'super_admin' ? 'fa-arrow-down' : 'fa-arrow-up'}`} />
                         {u.papel === 'super_admin' ? 'Rebaixar' : u.papel === 'admin' ? 'Promover' : 'Tornar admin'}
-                      </button>
+                      </button>}
                       </td>
                     </tr>
                   ))}
