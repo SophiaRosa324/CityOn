@@ -293,19 +293,16 @@ WHERE NOT EXISTS (
 );
 
 -- ============================================================
--- MIGRACAO v2 — verificacao de email e reset de senha
+-- MIGRACAO v2 — verificacao de email
 -- ============================================================
 
 ALTER TABLE "Usuarios"
   ADD COLUMN IF NOT EXISTS email_verificado     BOOLEAN      NOT NULL DEFAULT FALSE,
   ADD COLUMN IF NOT EXISTS token_verificacao    VARCHAR(200) DEFAULT NULL,
-  ADD COLUMN IF NOT EXISTS token_verificacao_exp TIMESTAMPTZ DEFAULT NULL,
-  ADD COLUMN IF NOT EXISTS token_reset_senha    VARCHAR(200) DEFAULT NULL,
-  ADD COLUMN IF NOT EXISTS token_reset_exp      TIMESTAMPTZ DEFAULT NULL;
+  ADD COLUMN IF NOT EXISTS token_verificacao_exp TIMESTAMPTZ DEFAULT NULL;
 
 -- Indice para busca rapida por token
 CREATE INDEX IF NOT EXISTS idx_usuarios_token_verificacao ON "Usuarios"(token_verificacao);
-CREATE INDEX IF NOT EXISTS idx_usuarios_token_reset       ON "Usuarios"(token_reset_senha);
 
 -- ============================================================
 -- MIGRACAO v3 — Adiciona coluna data_ocorrencia em Ocorrencias

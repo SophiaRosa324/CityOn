@@ -15,7 +15,9 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (r) => r,
   (error) => {
-    if (error.response?.status === 401) {
+    const url = error.config?.url || '';
+    const handledByAuthForm = /^\/auth\/(login|registro|google)(\/|$)/.test(url);
+    if (error.response?.status === 401 && !handledByAuthForm) {
       localStorage.removeItem('ca_token');
       localStorage.removeItem('ca_user');
       window.location.href = '/login';

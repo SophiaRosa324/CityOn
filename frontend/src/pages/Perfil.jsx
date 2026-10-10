@@ -4,6 +4,8 @@ import api from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import StatusBadge from '../components/StatusBadge';
 import StatCard from '../components/StatCard';
+import { EmailAuthProvider, reauthenticateWithCredential } from 'firebase/auth';
+import { firebaseAuth } from '../services/firebase';
 
 export default function Perfil() {
   const { user, isAdmin, login } = useAuth();
@@ -39,15 +41,32 @@ export default function Perfil() {
     setMsg('');
     if (formPerfil.nova_senha && formPerfil.nova_senha !== formPerfil.confirmar)
       return setErroForm('As senhas não coincidem.');
-    if (formPerfil.nova_senha && formPerfil.nova_senha.length < 6)
-      return setErroForm('Nova senha deve ter pelo menos 6 caracteres.');
+    if (formPerfil.nova_senha && formPerfil.nova_senha.length < 8)
+      return setErroForm('Nova senha deve ter pelo menos 8 caracteres.');
+    if (formPerfil.nova_senha && !/(?=.*[a-zA-Z])(?=.*\d)/.test(formPerfil.nova_senha))
+      return setErroForm('A nova senha deve conter letras e numeros.');
 
     setSalvando(true);
     try {
+      const firebaseUser = firebaseAuth?.currentUser;
+      let idToken;
+      if (formPerfil.nova_senha && firebaseUser) {
+        const usaEmailSenha = firebaseUser.providerData.some(({ providerId }) => providerId === 'password');
+        if (!usaEmailSenha || !firebaseUser.email) {
+          throw new Error('Esta conta nao possui senha de e-mail. Continue usando o provedor de login configurado.');
+        }
+        await reauthenticateWithCredential(
+          firebaseUser,
+          EmailAuthProvider.credential(firebaseUser.email, formPerfil.senha_atual),
+        );
+        idToken = await firebaseUser.getIdToken(true);
+      }
+
       await api.patch('/auth/perfil', {
         nome:        formPerfil.nome.trim(),
-        senha_atual: formPerfil.senha_atual || undefined,
+        senha_atual: idToken ? undefined : formPerfil.senha_atual || undefined,
         nova_senha:  formPerfil.nova_senha  || undefined,
+        idToken,
       });
 
       // Atualiza nome no contexto
@@ -61,7 +80,14 @@ export default function Perfil() {
       // Refaz busca do perfil
       api.get('/auth/perfil').then(r => setPerfil(r.data));
     } catch (e) {
-      setErroForm(e.response?.data?.erro || 'Erro ao salvar.');
+      const mensagens = {
+        'auth/invalid-credential': 'A senha atual esta incorreta.',
+        'auth/wrong-password': 'A senha atual esta incorreta.',
+        'auth/requires-recent-login': 'Entre novamente para alterar sua senha.',
+        'auth/weak-password': 'A nova senha nao atende aos requisitos do Firebase.',
+        'auth/network-request-failed': 'Falha de conexao. Verifique sua internet e tente novamente.',
+      };
+      setErroForm(e.response?.data?.erro || mensagens[e.code] || e.message || 'Erro ao salvar.');
     } finally {
       setSalvando(false);
     }

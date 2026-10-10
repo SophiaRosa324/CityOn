@@ -3,7 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import GoogleAuthButton from '../components/GoogleAuthButton';
-import { firebaseConfigurado } from '../services/firebase';
+import { firebaseAuth, firebaseConfigurado, urlContinuacaoVerificacao } from '../services/firebase';
+import { createUserWithEmailAndPassword, sendEmailVerification, updateProfile } from 'firebase/auth';
 
 // Verifica forca da senha
 function avaliarSenha(senha) {
@@ -28,6 +29,8 @@ export default function Cadastro() {
   const [erro,     setErro]     = useState('');
   const [loading,  setLoading]  = useState(false);
   const [sucesso,  setSucesso]  = useState('');
+  const [reenvioOk, setReenvioOk] = useState(false);
+  const [reenviando, setReenviando] = useState(false);
   const [mostrarSenha, setMostrarSenha] = useState(false);
 
   const handle = (e) => setForm(p => ({ ...p, [e.target.name]: e.target.value }));
@@ -54,17 +57,60 @@ export default function Cadastro() {
     if (erroValidacao) return setErro(erroValidacao);
 
     setLoading(true);
+    let contaCriada = false;
     try {
-      const { data } = await api.post('/auth/registro', {
-        nome:  form.nome,
-        email: form.email,
-        senha: form.senha,
+      if (!firebaseAuth) throw new Error('Firebase ainda nao foi configurado.');
+      const credencial = await createUserWithEmailAndPassword(
+        firebaseAuth,
+        form.email.trim(),
+        form.senha,
+      );
+      await updateProfile(credencial.user, { displayName: form.nome.trim() });
+      setSucesso(credencial.user.email);
+      contaCriada = true;
+      await sendEmailVerification(credencial.user, {
+        url: urlContinuacaoVerificacao(credencial.user.email),
       });
-      setSucesso(data.email);
     } catch (err) {
-      setErro(err.response?.data?.erro ?? 'Erro ao cadastrar. Tente novamente.');
+      const mensagens = {
+        'auth/email-already-in-use': 'Este e-mail ja possui uma conta. Entre ou recupere sua senha.',
+        'auth/account-exists-with-different-credential': 'Este e-mail ja esta associado a outro metodo de login. Tente entrar com Google.',
+        'auth/invalid-email': 'Informe um endereco de e-mail valido.',
+        'auth/weak-password': 'A senha nao atende aos requisitos do Firebase.',
+        'auth/operation-not-allowed': 'O cadastro por e-mail e senha nao esta habilitado no Firebase.',
+        'auth/too-many-requests': 'Muitas tentativas. Aguarde alguns minutos e tente novamente.',
+        'auth/network-request-failed': 'Falha de conexao. Verifique sua internet e tente novamente.',
+      };
+      if (contaCriada) {
+        setErro(mensagens[err.code] || 'A conta foi criada, mas nao foi possivel enviar o link. Tente reenviar.');
+      } else {
+        setErro(mensagens[err.code] || err.message || 'Erro ao cadastrar. Tente novamente.');
+      }
     } finally {
       setLoading(false);
+    }
+  };
+
+  const reenviarVerificacao = async () => {
+    setErro('');
+    setReenvioOk(false);
+    setReenviando(true);
+    try {
+      if (!firebaseAuth?.currentUser) {
+        throw new Error('Entre com esta conta para solicitar um novo link de confirmacao.');
+      }
+      await sendEmailVerification(firebaseAuth.currentUser, {
+        url: urlContinuacaoVerificacao(firebaseAuth.currentUser.email),
+      });
+      setReenvioOk(true);
+    } catch (err) {
+      const mensagens = {
+        'auth/too-many-requests': 'Muitas tentativas. Aguarde antes de solicitar outro link.',
+        'auth/network-request-failed': 'Falha de conexao. Verifique sua internet e tente novamente.',
+      };
+      setErro(mensagens[err.code] || err.message || 'Nao foi possivel reenviar o link.');
+    } finally {
+      setReenviando(false);
     }
   };
 
@@ -85,13 +131,19 @@ export default function Cadastro() {
             </div>
             <h2 className="text-xl font-bold text-slate-900 mb-2">Verifique seu e-mail!</h2>
             <p className="text-slate-600 text-sm mb-1">
-              Enviamos um link de confirmação para
+              {erro ? 'Solicite um link de confirmação para' : 'Enviamos um link de confirmação para'}
             </p>
             <p className="font-semibold text-brand mb-4">{sucesso}</p>
             <p className="text-slate-500 text-sm mb-6">
               Clique no link do e-mail para ativar sua conta.
               Verifique também a pasta de spam.
             </p>
+            {erro && <p role="alert" className="text-sm text-red-700 mb-4">{erro}</p>}
+            {reenvioOk && (
+              <p role="status" className="text-sm text-emerald-700 mb-4">
+                Novo link enviado. Verifique sua caixa de entrada.
+              </p>
+            )}
             <div className="bg-slate-50 rounded-xl p-4 text-left text-sm text-slate-600 mb-6">
               <p className="font-medium text-slate-800 mb-2">Próximo passo:</p>
               <ol className="space-y-1 list-decimal list-inside">
@@ -103,6 +155,14 @@ export default function Cadastro() {
             <Link to="/login" className="btn-primary w-full block text-center">
               Ir para o login
             </Link>
+            <button
+              type="button"
+              onClick={reenviarVerificacao}
+              disabled={reenviando}
+              className="w-full text-sm text-brand font-medium hover:underline disabled:opacity-60"
+            >
+              {reenviando ? 'Enviando link...' : 'Reenviar link de confirmação'}
+            </button>
           </div>
         </div>
       </div>
@@ -127,6 +187,12 @@ export default function Cadastro() {
           {erro && (
             <div id="register-error" role="alert" aria-live="assertive" className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl mb-4">
               {erro}
+            </div>
+          )}
+
+          {!firebaseConfigurado && (
+            <div role="alert" className="bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-3 rounded-xl mb-4">
+              O Firebase Authentication ainda nao foi configurado. O cadastro por e-mail esta indisponivel.
             </div>
           )}
 
@@ -246,7 +312,7 @@ export default function Cadastro() {
 
             <button
               className="btn-primary w-full py-2.5"
-              disabled={loading || (form.confirmar && form.senha !== form.confirmar)}
+              disabled={!firebaseConfigurado || loading || (form.confirmar && form.senha !== form.confirmar)}
             >
               {loading ? (
                 <span className="flex items-center justify-center gap-2">

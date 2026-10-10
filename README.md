@@ -84,7 +84,7 @@ Desenvolver uma plataforma web colaborativa para registrar, visualizar e acompan
 | React Router DOM | Navegação entre páginas e rotas. |
 | Axios | Comunicação com a API. |
 | Leaflet | Exibição do mapa interativo. |
-| Firebase | Integração utilizada no fluxo de autenticação com Google. |
+| Firebase | Autenticação por e-mail/senha, confirmação de e-mail e login com Google. |
 | jsPDF | Geração de documentos PDF. |
 | XLSX | Manipulação de arquivos de planilhas. |
 
@@ -100,8 +100,7 @@ Desenvolver uma plataforma web colaborativa para registrar, visualizar e acompan
 | bcryptjs | Proteção de senhas por hash. |
 | Multer | Recebimento de arquivos enviados pela aplicação. |
 | Supabase Storage | Integração com armazenamento de arquivos. |
-| Firebase Admin | Validação do fluxo de autenticação com Google. |
-| Resend | Integração para envio de e-mails. |
+| Firebase Admin | Validação dos tokens de autenticação Firebase no backend. |
 | Helmet | Configuração de cabeçalhos HTTP de segurança. |
 | express-rate-limit | Limitação de requisições. |
 | Winston | Registro de logs da aplicação. |
@@ -217,7 +216,7 @@ Antes de iniciar o projeto, é necessário ter:
 - npm, instalado junto com o Node.js.
 - [PostgreSQL](https://www.postgresql.org/) configurado.
 - Git para clonar o repositório.
-- Credenciais dos serviços externos que forem habilitados, como Firebase e Resend.
+- Credenciais do Firebase e do banco de dados.
 
 ---
 
@@ -353,10 +352,6 @@ As variáveis devem ser configuradas nos arquivos `.env` de cada parte da aplica
 | `JWT_SECRET` | Segredo utilizado para assinar tokens JWT. |
 | `JWT_EXPIRES_IN` | Tempo de validade dos tokens. |
 | `CORS_ORIGIN` | Origem ou origens autorizadas para acesso à API. |
-| `FRONTEND_URL` | Endereço do frontend utilizado nos fluxos de autenticação e e-mail. |
-| `RESEND_API_KEY` | Chave de acesso ao serviço de envio de e-mails. |
-| `EMAIL_FROM` | Endereço remetente dos e-mails. |
-| `RESEND_TEST_EMAIL` | Endereço opcional para testes do envio de e-mails. |
 | `FIREBASE_PROJECT_ID` | Identificador do projeto Firebase. |
 | `FIREBASE_CLIENT_EMAIL` | E-mail da conta de serviço do Firebase. |
 | `FIREBASE_PRIVATE_KEY` | Chave privada da conta de serviço do Firebase. |
@@ -371,6 +366,18 @@ As variáveis devem ser configuradas nos arquivos `.env` de cada parte da aplica
 | `VITE_FIREBASE_APP_ID` | Identificador do aplicativo no Firebase. |
 
 **Importante:** nunca envie arquivos `.env`, senhas, tokens ou chaves privadas para o GitHub. Utilize valores próprios para cada ambiente e não mantenha credenciais padrão em produção.
+
+### <samp> Configurar confirmação de e-mail pelo Firebase </samp>
+
+1. No Firebase Console, habilite **Authentication → Sign-in method → Email/Password** e configure os modelos de mensagem para verificação de e-mail e redefinição de senha.
+2. Em **Authentication → Settings → Authorized domains**, autorize `localhost` para desenvolvimento e os domínios da Vercel usados pelos usuários, incluindo o domínio de produção e os domínios Preview que precisar testar. Inclua também qualquer domínio personalizado configurado na Vercel. O Firebase usa o domínio atual da aplicação como URL de retorno; nenhum endereço de produção precisa ser codificado no projeto.
+3. Configure as quatro variáveis `VITE_FIREBASE_*` do `.env.example` no ambiente local e nas variáveis de ambiente do projeto Vercel. Na Vercel, aplique os valores aos ambientes desejados (Development, Preview e Production) e faça um novo build após alterá-los.
+4. Configure no backend as credenciais de conta de serviço Firebase (`FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL` e `FIREBASE_PRIVATE_KEY`) do mesmo projeto Firebase. Essas credenciais são necessárias para validar os ID tokens; mantenha-as somente em variáveis privadas do backend.
+5. Configure `CORS_ORIGIN` no backend para aceitar a origem de produção do frontend (e as origens de desenvolvimento necessárias). No projeto Firebase, mantenha habilitada a proteção contra enumeração de e-mails conforme a política do projeto. Os links de verificação e recuperação de senha são enviados pelo Firebase Authentication e estão sujeitos às cotas de envio do Firebase.
+
+O link é processado pelo fluxo de ação do Firebase e retorna à rota `/verificar-email` do domínio que iniciou o envio. A aplicação só conclui o cadastro depois de recarregar o usuário no Firebase e receber um ID token cujo estado atualizado indique `email_verified: true`; o backend também valida a assinatura, o provedor de e-mail/senha e essa claim antes de criar ou autenticar o usuário. Se o link for aberto em outro dispositivo, a pessoa poderá entrar nessa tela com a mesma conta para o backend confirmar o estado diretamente no Firebase.
+
+Contas que já existiam no banco local podem criar uma conta Firebase com o mesmo endereço e confirmar esse endereço; o backend associa a identidade somente após validar o ID token verificado e mantém o nome e o papel existentes. Contas que já usam Google continuam acessíveis pelo botão Google. Senhas locais antigas não são importadas para o Firebase: a pessoa precisará definir uma senha Firebase no cadastro, ou continuar usando o provedor Google quando aplicável. A recuperação de senha usa o fluxo nativo do Firebase; somente contas existentes no Firebase podem receber o link de redefinição.
 
 ---
 
@@ -405,13 +412,9 @@ A API utiliza o prefixo `/api`.
 
 | Método | Endpoint | Descrição |
 |---|---|---|
-| `POST` | `/api/auth/registro` | Cadastro de usuário. |
-| `POST` | `/api/auth/verificar-email` | Verificação de e-mail. |
-| `POST` | `/api/auth/reenviar-verificacao` | Reenvio do e-mail de verificação. |
-| `POST` | `/api/auth/login` | Autenticação por credenciais. |
+| `POST` | `/api/auth/registro` | Conclusão do cadastro com ID token Firebase de e-mail verificado. |
+| `POST` | `/api/auth/login` | Autenticação por ID token Firebase com e-mail verificado. |
 | `POST` | `/api/auth/google` | Autenticação com Google. |
-| `POST` | `/api/auth/esqueci-senha` | Solicitação de recuperação de senha. |
-| `POST` | `/api/auth/redefinir-senha` | Redefinição de senha. |
 | `GET` | `/api/auth/perfil` | Consulta do perfil autenticado. |
 | `PATCH` | `/api/auth/perfil` | Atualização do perfil autenticado. |
 

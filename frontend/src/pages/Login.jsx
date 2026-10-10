@@ -3,7 +3,8 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import GoogleAuthButton from '../components/GoogleAuthButton';
-import { firebaseConfigurado } from '../services/firebase';
+import { firebaseAuth, firebaseConfigurado, urlContinuacaoVerificacao } from '../services/firebase';
+import { reload, sendEmailVerification, signInWithEmailAndPassword } from 'firebase/auth';
 
 export default function Login() {
   const nav      = useNavigate();
@@ -14,9 +15,10 @@ export default function Login() {
   const [form,    setForm]    = useState({ email: '', senha: '' });
   const [erro,    setErro]    = useState('');
   const [loading, setLoading] = useState(false);
-  const [emailNaoVerificado, setEmailNaoVerificado] = useState(false);
+  const [usuarioNaoVerificado, setUsuarioNaoVerificado] = useState(null);
   const [reenvioOk, setReenvioOk] = useState(false);
   const [erroReenvio, setErroReenvio] = useState('');
+  const [reenviando, setReenviando] = useState(false);
   const [mostrarSenha, setMostrarSenha] = useState(false);
 
   const handle = (e) => setForm(p => ({ ...p, [e.target.name]: e.target.value }));
@@ -24,19 +26,46 @@ export default function Login() {
   const submit = async (e) => {
     e.preventDefault();
     setErro('');
-    setEmailNaoVerificado(false);
+    setUsuarioNaoVerificado(null);
     setLoading(true);
     try {
-      const { data } = await api.post('/auth/login', form);
+      if (!firebaseAuth) throw new Error('O Firebase Authentication nao esta configurado.');
+      const credencial = await signInWithEmailAndPassword(firebaseAuth, form.email.trim(), form.senha);
+      await reload(credencial.user);
+
+      if (!credencial.user.emailVerified) {
+        setUsuarioNaoVerificado(credencial.user);
+        setErro('');
+        return;
+      }
+
+      const idToken = await credencial.user.getIdToken(true);
+      let resposta;
+      try {
+        resposta = await api.post('/auth/login', { idToken });
+      } catch (err) {
+        if (err.response?.data?.codigo !== 'CADASTRO_PENDENTE') throw err;
+        resposta = await api.post('/auth/registro', {
+          idToken,
+          nome: credencial.user.displayName || form.email.split('@')[0],
+        });
+      }
+      const { data } = resposta;
       login(data.token, data.usuario);
       nav(['admin', 'super_admin'].includes(data.usuario.papel) ? '/admin' : from, { replace: true });
     } catch (err) {
       const resposta = err.response?.data;
-      if (resposta?.codigo === 'EMAIL_NAO_VERIFICADO') {
-        setEmailNaoVerificado(true);
-      } else {
-        setErro(resposta?.erro ?? 'Erro ao entrar. Tente novamente.');
-      }
+      const mensagens = {
+        'auth/invalid-credential': 'E-mail ou senha incorretos.',
+        'auth/user-not-found': 'E-mail ou senha incorretos.',
+        'auth/wrong-password': 'E-mail ou senha incorretos.',
+        'auth/invalid-email': 'Informe um endereco de e-mail valido.',
+        'auth/user-disabled': 'Esta conta foi desativada.',
+        'auth/too-many-requests': 'Muitas tentativas. Aguarde alguns minutos e tente novamente.',
+        'auth/network-request-failed': 'Falha de conexao. Verifique sua internet e tente novamente.',
+        'auth/operation-not-allowed': 'O login por e-mail e senha nao esta habilitado no Firebase.',
+      };
+      setErro(resposta?.erro || mensagens[err.code] || err.message || 'Erro ao entrar. Tente novamente.');
     } finally {
       setLoading(false);
     }
@@ -44,11 +73,22 @@ export default function Login() {
 
   const reenviarVerificacao = async () => {
     setErroReenvio('');
+    setReenvioOk(false);
+    setReenviando(true);
     try {
-      await api.post('/auth/reenviar-verificacao', { email: form.email });
+      if (!usuarioNaoVerificado) return;
+      await sendEmailVerification(usuarioNaoVerificado, {
+        url: urlContinuacaoVerificacao(usuarioNaoVerificado.email),
+      });
       setReenvioOk(true);
     } catch (err) {
-      setErroReenvio(err.response?.data?.erro ?? 'Não foi possível reenviar o e-mail. Tente novamente.');
+      const mensagens = {
+        'auth/too-many-requests': 'Muitas tentativas. Aguarde antes de solicitar outro link.',
+        'auth/network-request-failed': 'Falha de conexao. Verifique sua internet e tente novamente.',
+      };
+      setErroReenvio(mensagens[err.code] || err.message || 'Nao foi possivel reenviar o link.');
+    } finally {
+      setReenviando(false);
     }
   };
 
@@ -83,14 +123,20 @@ export default function Login() {
             </div>
           )}
 
+          {!firebaseConfigurado && (
+            <div role="alert" className="bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-3 rounded-xl mb-4">
+              O Firebase Authentication ainda nao foi configurado. O login por e-mail esta indisponivel.
+            </div>
+          )}
+
           {/* E-mail nao verificado */}
-          {emailNaoVerificado && (
+          {usuarioNaoVerificado && (
             <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-4" role="status" aria-live="polite">
               <p className="text-sm font-semibold text-amber-800 mb-1 flex items-center gap-2">
                 <i className="fa-solid fa-envelope-circle-exclamation" /> E-mail não verificado
               </p>
               <p className="text-sm text-amber-700 mb-3">
-                Confirme seu e-mail para ativar sua conta. Verifique sua caixa de entrada.
+                Confirme {usuarioNaoVerificado.email} para ativar sua conta. Verifique sua caixa de entrada.
               </p>
               {reenvioOk ? (
                 <p className="text-sm text-emerald-700 font-medium flex items-center gap-2">
@@ -100,9 +146,10 @@ export default function Login() {
                 <button
                   type="button"
                   onClick={reenviarVerificacao}
+                  disabled={reenviando}
                   className="text-sm font-medium text-amber-800 underline hover:no-underline"
                 >
-                  Reenviar e-mail de verificação
+                  {reenviando ? 'Enviando link...' : 'Reenviar e-mail de verificação'}
                 </button>
               )}
               {erroReenvio && <p className="mt-2 text-sm text-red-700" role="alert">{erroReenvio}</p>}
@@ -153,7 +200,7 @@ export default function Login() {
                 placeholder="••••••••"
               /><button type="button" onClick={() => setMostrarSenha(p => !p)} aria-label={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'} aria-pressed={mostrarSenha} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-brand text-lg"><i aria-hidden="true" className={`fa-solid ${mostrarSenha ? 'fa-eye-slash' : 'fa-eye'}`} /></button></div>
             </div>
-            <button className="btn-primary w-full py-2.5" disabled={loading}>
+            <button className="btn-primary w-full py-2.5" disabled={!firebaseConfigurado || loading}>
               {loading ? (
                 <span className="flex items-center justify-center gap-2">
                   <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">

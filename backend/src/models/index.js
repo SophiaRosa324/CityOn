@@ -34,9 +34,6 @@ const Usuario = sequelize.define('Usuario', {
   email_verificado:      { type: DataTypes.BOOLEAN, defaultValue: false },
   token_verificacao:     { type: DataTypes.STRING(200) },
   token_verificacao_exp: { type: DataTypes.DATE },
-  // Reset de senha
-  token_reset_senha:     { type: DataTypes.STRING(200) },
-  token_reset_exp:       { type: DataTypes.DATE },
 }, {
   tableName: 'Usuarios',
   createdAt: 'criado_em',

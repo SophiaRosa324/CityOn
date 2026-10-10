@@ -17,3 +17,5 @@ const app = firebaseConfigurado
 export const firebaseAuth = app ? getAuth(app) : null;
 export const googleProvider = app ? new GoogleAuthProvider() : null;
 
+export const urlContinuacaoVerificacao = (email) =>
+  `${window.location.origin}/verificar-email?email=${encodeURIComponent(email)}`;

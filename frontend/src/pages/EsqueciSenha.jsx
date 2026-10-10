@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import api from '../services/api';
+import { sendPasswordResetEmail } from 'firebase/auth';
+import { firebaseAuth, firebaseConfigurado } from '../services/firebase';
 
 export default function EsqueciSenha() {
   const [email,   setEmail]   = useState('');
@@ -13,10 +14,23 @@ export default function EsqueciSenha() {
     setErro('');
     setLoading(true);
     try {
-      await api.post('/auth/esqueci-senha', { email });
+      if (!firebaseAuth) throw new Error('A recuperacao de senha nao esta configurada.');
+      await sendPasswordResetEmail(firebaseAuth, email.trim(), {
+        url: `${window.location.origin}/redefinir-senha?senhaRedefinida=1`,
+      });
       setEnviado(true);
     } catch (err) {
-      setErro(err.response?.data?.erro ?? 'Erro ao processar. Tente novamente.');
+      const mensagens = {
+        'auth/invalid-email': 'Informe um endereco de e-mail valido.',
+        'auth/too-many-requests': 'Muitas tentativas. Aguarde alguns minutos e tente novamente.',
+        'auth/network-request-failed': 'Falha de conexao. Verifique sua internet e tente novamente.',
+        'auth/operation-not-allowed': 'A recuperacao por e-mail/senha nao esta habilitada no Firebase.',
+      };
+      if (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential') {
+        setEnviado(true);
+      } else {
+        setErro(mensagens[err.code] || err.message || 'Erro ao processar. Tente novamente.');
+      }
     } finally {
       setLoading(false);
     }
@@ -32,10 +46,10 @@ export default function EsqueciSenha() {
             </div>
             <h2 className="text-xl font-bold text-gray-900 mb-2">Verifique seu e-mail</h2>
             <p className="text-slate-600 text-sm mb-2">
-              Se o e-mail <strong>{email}</strong> estiver cadastrado, voce recebera as instrucoes de recuperacao.
+              Se houver uma conta Firebase com o e-mail <strong>{email}</strong>, voce recebera um link para redefinir a senha.
             </p>
             <p className="text-slate-400 text-xs mb-6">
-              O link expira em 1 hora. Verifique tambem a pasta de spam.
+              Verifique tambem a pasta de spam.
             </p>
             <Link to="/login" className="btn-primary w-full block text-center">
               Voltar para o login
@@ -67,6 +81,12 @@ export default function EsqueciSenha() {
             </div>
           )}
 
+          {!firebaseConfigurado && (
+            <div role="alert" className="bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-3 rounded-xl mb-4">
+              A recuperacao de senha esta indisponivel ate que o Firebase Authentication seja configurado.
+            </div>
+          )}
+
           <form onSubmit={submit} className="space-y-4">
             <div>
               <label className="label" htmlFor="recovery-email">E-mail cadastrado</label>
@@ -83,7 +103,7 @@ export default function EsqueciSenha() {
               />
               <p id="recovery-email-help" className="mt-1 text-xs text-slate-500">Informe o e-mail usado para criar sua conta.</p>
             </div>
-            <button className="btn-primary w-full py-2.5" disabled={loading}>
+            <button className="btn-primary w-full py-2.5" disabled={!firebaseConfigurado || loading}>
               {loading ? (
                 <span className="flex items-center justify-center gap-2">
                   <i className="fa-solid fa-circle-notch fa-spin" />

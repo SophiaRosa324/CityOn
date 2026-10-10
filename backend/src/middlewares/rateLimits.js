@@ -56,14 +56,3 @@ exports.upload = rateLimit({
   legacyHeaders: false,
   handler,
 });
-
-// ── E-mails (verificacao, reset): evita abuso ────────────────
-// 3 solicitacoes por hora por IP
-exports.email = rateLimit({
-  windowMs: 60 * 60 * 1000,
-  max: 3,
-  standardHeaders: true,
-  legacyHeaders: false,
-  handler: (_req, res) =>
-    res.status(429).json({ erro: 'Muitas solicitacoes de e-mail. Aguarde 1 hora.' }),
-});
