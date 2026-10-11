@@ -60,9 +60,16 @@ export default function Registrar() {
   }, [bairros]);
 
   const handleFiles = (e) => {
-    const sel = Array.from(e.target.files);
-    setFiles(sel);
-    setPreviews(sel.map(f => URL.createObjectURL(f)));
+    const selecionadas = Array.from(e.target.files || []);
+    if (!selecionadas.length) return;
+
+    setFiles(atuais => {
+      const novas = selecionadas.slice(0, Math.max(0, 5 - atuais.length));
+      setPreviews(previas => [...previas, ...novas.map(f => URL.createObjectURL(f))]);
+      return [...atuais, ...novas];
+    });
+    // Permite selecionar/tirar novamente a mesma foto depois de removê-la.
+    e.target.value = '';
   };
 
   const informarErro = (mensagem, campo) => {
@@ -134,6 +141,13 @@ export default function Registrar() {
             <span className="text-xs text-slate-400 mt-1">JPEG, PNG ou WebP · max 5MB · ate 5 fotos</span>
             <input id="report-photos" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={handleFiles} className="sr-only" aria-describedby="report-photos-help" />
           </label>
+          <div className="mt-3 flex justify-center">
+            <label htmlFor="report-camera" className="btn-outline inline-flex items-center gap-2 cursor-pointer">
+              <i aria-hidden="true" className="fa-solid fa-camera" />
+              Tirar foto agora
+              <input id="report-camera" type="file" accept="image/*" capture="environment" onChange={handleFiles} className="sr-only" aria-describedby="report-photos-help" />
+            </label>
+          </div>
           <p id="report-photos-help" className="sr-only">Selecione até cinco imagens JPEG, PNG ou WebP, com no máximo cinco megabytes cada.</p>
           {previews.length > 0 && (
             <div className="mt-3 flex gap-2 flex-wrap">
