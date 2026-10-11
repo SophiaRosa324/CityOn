@@ -109,14 +109,14 @@ export default function Perfil() {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10">
 
       {/* ── Card de identidade ─────────────────────────────── */}
-      <div className="card flex items-center gap-5 mb-8">
+      <div className="card flex flex-wrap items-center gap-4 sm:gap-5 mb-8">
         <div className="w-16 h-16 rounded-full bg-brand text-white flex items-center justify-center text-2xl font-bold uppercase flex-shrink-0">
           {u?.nome?.[0]}
         </div>
         <div className="flex-1 min-w-0">
-          <h1 className="text-xl font-bold text-slate-900 dark:text-white truncate">{u?.nome}</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 truncate">{u?.email}</p>
-          <div className="flex items-center gap-2 mt-1 flex-wrap">
+          <h1 className="text-lg sm:text-xl font-bold leading-snug text-slate-900 dark:text-white break-words">{u?.nome}</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 break-all">{u?.email}</p>
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 mt-1">
             <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${
               isAdmin
                 ? 'bg-purple-50 text-purple-700 ring-1 ring-inset ring-purple-200 dark:bg-purple-500/10 dark:text-purple-300 dark:ring-purple-500/30'
@@ -132,7 +132,7 @@ export default function Perfil() {
           </div>
         </div>
         <button onClick={() => { setEditando(!editando); setErroForm(''); setMsg(''); }}
-          className="btn-outline text-sm py-1.5 shrink-0">
+          className="btn-outline text-sm py-1.5 shrink-0 w-full sm:w-auto">
           {editando ? 'Cancelar' : <><i className="fa-solid fa-pen mr-1.5" />Editar perfil</>}
         </button>
       </div>
