@@ -75,8 +75,8 @@ export default function Navbar() {
         <div className="flex min-h-16 items-center justify-between gap-2">
           {/* Logo */}
           <Link to="/" className="flex shrink-0 items-center gap-2 font-extrabold text-white text-xl">
-            <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl">
-              <img src="/logointeira.png" alt="CityOn" className="h-full w-full object-contain" />
+            <span className="block w-[clamp(5rem,calc(100vw-14rem),10rem)] overflow-hidden rounded-xl">
+              <img src="/logointeira.png" alt="CityOn" className="block h-auto w-full object-contain" />
             </span>
           </Link>
 
