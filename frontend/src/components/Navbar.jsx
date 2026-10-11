@@ -56,11 +56,11 @@ export default function Navbar() {
 
   const handleLogout = () => { logout(); nav('/'); setOpen(false); };
 
-  const link = (to, label) => (
+  const link = (to, label, mobile = false) => (
     <Link
       to={to}
       onClick={() => setOpen(false)}
-      className={`text-sm font-medium transition-colors ${
+      className={`${mobile ? 'flex min-h-11 items-center rounded-lg px-3 hover:bg-white/10' : ''} text-sm font-medium transition-colors ${
         pathname === to ? 'text-white' : 'text-blue-100 hover:text-white'
       }`}
       aria-current={pathname === to ? 'page' : undefined}
@@ -71,13 +71,14 @@ export default function Navbar() {
 
   return (
     <nav aria-label="Navegação principal" className="bg-brand border-b border-blue-400/30 sticky top-0 z-50 shadow-lg shadow-blue-950/10 dark:border-blue-200/25">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
-        {/* Logo */}
-        <Link to="/" className="flex items-center gap-2 font-extrabold text-white text-xl">
-        <span className="w-1O h-10 rounded-xl overflow-hidden flex items-center justify-center">
-          <img src="/logointeira.png" alt="CityOn" className="w-full h-full object-contain" />
-        </span>
-        </Link>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <div className="flex min-h-16 items-center justify-between gap-2">
+          {/* Logo */}
+          <Link to="/" className="flex shrink-0 items-center gap-2 font-extrabold text-white text-xl">
+            <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl">
+              <img src="/logointeira.png" alt="CityOn" className="h-full w-full object-contain" />
+            </span>
+          </Link>
 
         {/* Desktop links */}
         <div className="hidden md:flex items-center gap-6">
@@ -124,93 +125,89 @@ export default function Navbar() {
           )}
         </div>
 
-      {/* Mobile toggle */}
-      <div className="md:hidden flex items-center gap-2">
-        <button
-          type="button"
-          onClick={toggleTheme}
-          disabled={highContrast}
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/10 text-lg text-white"
-          aria-label={
-            highContrast
-              ? 'Modo escuro obrigatório durante o alto contraste'
-              : isDark
-                ? 'Ativar modo claro'
-                : 'Ativar modo escuro'
-          }
-          title={
-            highContrast
-              ? 'Desative o alto contraste para alterar o tema'
-              : isDark
-                ? 'Ativar modo claro'
-                : 'Ativar modo escuro'
-          }
-        >
-          <i
-            aria-hidden="true"
-            className={`fa-solid ${isDark ? 'fa-sun' : 'fa-moon'}`}
-          />
-        </button>
-      
-        {isLogged ? (
-          <Link
-            to="/perfil"
-            className="w-9 h-9 rounded-full bg-blue-950/30 text-white ring-1 ring-white/30 flex items-center justify-center text-sm font-bold uppercase"
-            title={user?.nome}
-            aria-label={`Abrir perfil de ${user?.nome || 'usuário'}`}
-          >
-            {user?.nome?.[0]}
-          </Link>
-        ) : (
-          <Link
-            to="/cadastro"
-            className="bg-white text-brand rounded-xl px-3 py-2 text-sm font-semibold hover:bg-blue-50 transition-colors"
-          >
-            Cadastrar
-          </Link>
-        )}
-      
-        <button
-          type="button"
-          onClick={() => setOpen(!open)}
-          className="p-2 text-white text-xl"
-          aria-label={open ? 'Fechar menu' : 'Abrir menu'}
-          aria-expanded={open}
-          aria-controls="mobile-navigation"
-        >
-          <i
-            aria-hidden="true"
-            className={`fa-solid ${open ? 'fa-xmark' : 'fa-bars'}`}
-          />
-        </button>
+          {/* Mobile controls */}
+          <div className="flex items-center gap-2 md:hidden">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              disabled={highContrast}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/10 text-lg text-white"
+              aria-label={
+                highContrast
+                  ? 'Modo escuro obrigatório durante o alto contraste'
+                  : isDark
+                    ? 'Ativar modo claro'
+                    : 'Ativar modo escuro'
+              }
+              title={
+                highContrast
+                  ? 'Desative o alto contraste para alterar o tema'
+                  : isDark
+                    ? 'Ativar modo claro'
+                    : 'Ativar modo escuro'
+              }
+            >
+              <i aria-hidden="true" className={`fa-solid ${isDark ? 'fa-sun' : 'fa-moon'}`} />
+            </button>
+
+            {isLogged ? (
+              <Link
+                to="/perfil"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-950/30 text-sm font-bold uppercase text-white ring-1 ring-white/30"
+                title={user?.nome}
+                aria-label={`Abrir perfil de ${user?.nome || 'usuário'}`}
+              >
+                {user?.nome?.[0]}
+              </Link>
+            ) : (
+              <Link
+                to="/cadastro"
+                className="rounded-xl bg-white px-3 py-2 text-sm font-semibold text-brand transition-colors hover:bg-blue-50"
+              >
+                Cadastrar
+              </Link>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setOpen(current => !current)}
+              className="flex h-11 w-11 items-center justify-center rounded-lg text-xl text-white hover:bg-white/10"
+              aria-label={open ? 'Fechar menu' : 'Abrir menu'}
+              aria-expanded={open}
+              aria-controls="mobile-navigation"
+            >
+              <i aria-hidden="true" className={`fa-solid ${open ? 'fa-xmark' : 'fa-bars'}`} />
+            </button>
+          </div>
+
+        </div>
       </div>
 
       {/* Mobile menu */}
       {open && (
-       <div id="mobile-navigation" className="md:hidden bg-brand border-t border-white/15 px-4 py-4 flex flex-col gap-4">
-          {link('/', 'Início')}
-          {link('/mapa', 'Mapa')}
-          {link('/dashboard', 'Dados da cidade')}
-          {isAdmin && link('/admin', 'Admin')}
+        <div id="mobile-navigation" className="flex flex-col gap-1 border-t border-white/15 bg-brand px-4 py-3 md:hidden">
+          {link('/', 'Início', true)}
+          {link('/mapa', 'Mapa', true)}
+          {link('/dashboard', 'Dados da cidade', true)}
+          {isAdmin && link('/admin', 'Admin', true)}
           {isLogged ? (
             <>
-              {link('/registrar', <><i aria-hidden="true" className="fa-solid fa-plus mr-1.5" />Reportar problema</>)}
+              {link('/registrar', <><i aria-hidden="true" className="fa-solid fa-plus mr-1.5" />Reportar problema</>, true)}
               <button
                 type="button"
                 onClick={handleLogout}
-                className="text-sm text-left text-blue-100 font-medium"
+                className="flex min-h-11 items-center rounded-lg px-3 text-left text-sm font-medium text-blue-100 hover:bg-white/10 hover:text-white"
               >
                 Sair
               </button>
             </>
           ) : (
             <>
-              {link('/login', 'Entrar')}
+              {link('/login', 'Entrar', true)}
             </>
           )}
         </div>
       )}
-      </div>
     </nav>
   );
 }
