@@ -146,6 +146,7 @@ export default function Registrar() {
               <i aria-hidden="true" className="fa-solid fa-camera" />
               Tirar ou escolher uma foto
               <input id="report-camera" type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFiles} className="sr-only" aria-describedby="report-photos-help" />
+              <input id="report-camera" type="file" accept="image/*" onChange={handleFiles} className="sr-only" aria-describedby="report-photos-help" />
             </label>
           </div>
           <p id="report-photos-help" className="sr-only">Selecione até cinco imagens JPEG, PNG ou WebP, com no máximo cinco megabytes cada.</p>
