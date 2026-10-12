@@ -8,6 +8,8 @@ export default function Registrar() {
   const tituloRef = useRef(null);
   const categoriaRef = useRef(null);
   const erroRef = useRef(null);
+  const videoRef = useRef(null);
+  const cameraStreamRef = useRef(null);
 
   const [categorias, setCategorias] = useState([]);
   const [bairros, setBairros] = useState([]);
@@ -21,6 +23,7 @@ export default function Registrar() {
   const [previews, setPreviews] = useState([]);
   const [erro,     setErro]     = useState('');
   const [loading,  setLoading]  = useState(false);
+  const [cameraAberta, setCameraAberta] = useState(false);
 
   useEffect(() => {
     Promise.all([
@@ -34,6 +37,15 @@ export default function Registrar() {
       setBairros([]);
     });
   }, []);
+
+  useEffect(() => {
+    if (!cameraAberta) return;
+    if (videoRef.current && cameraStreamRef.current) videoRef.current.srcObject = cameraStreamRef.current;
+    return () => {
+      cameraStreamRef.current?.getTracks().forEach(track => track.stop());
+      cameraStreamRef.current = null;
+    };
+  }, [cameraAberta]);
 
   const handle = (e) => setForm(p => ({ ...p, [e.target.name]: e.target.value }));
 
@@ -70,6 +82,52 @@ export default function Registrar() {
     });
     // Permite selecionar/tirar novamente a mesma foto depois de removê-la.
     e.target.value = '';
+  };
+
+  const abrirCamera = async () => {
+    setErro('');
+    if (!navigator.mediaDevices?.getUserMedia) {
+      return informarErro('Este navegador não permite abrir a câmera nesta página. Use “Selecionar imagens” para escolher uma foto.');
+    }
+    try {
+      cameraStreamRef.current = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: 'environment' } },
+      });
+      setCameraAberta(true);
+    } catch (error) {
+      const mensagem = error.name === 'NotAllowedError'
+        ? 'Permita o acesso à câmera nas configurações do navegador e tente novamente.'
+        : error.name === 'NotFoundError'
+          ? 'Nenhuma câmera foi encontrada neste aparelho.'
+          : 'Não foi possível abrir a câmera. Verifique a permissão do navegador ou escolha uma foto da galeria.';
+      informarErro(mensagem);
+    }
+  };
+
+  const fecharCamera = () => setCameraAberta(false);
+
+  const tirarFoto = () => {
+    if (files.length >= 5) {
+      fecharCamera();
+      return informarErro('Você pode adicionar no máximo cinco fotos.');
+    }
+    const video = videoRef.current;
+    if (!video?.videoWidth || !video.videoHeight) {
+      return informarErro('A câmera ainda está iniciando. Tente novamente em alguns segundos.');
+    }
+    const canvas = document.createElement('canvas');
+    const escala = Math.min(1, 1280 / Math.max(video.videoWidth, video.videoHeight));
+    canvas.width = Math.round(video.videoWidth * escala);
+    canvas.height = Math.round(video.videoHeight * escala);
+    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob(blob => {
+      if (!blob) return informarErro('Não foi possível processar a foto. Tente novamente.');
+      const foto = new File([blob], `foto-${Date.now()}.jpg`, { type: 'image/jpeg' });
+      setFiles(atuais => [...atuais, foto]);
+      setPreviews(previas => [...previas, URL.createObjectURL(foto)]);
+      fecharCamera();
+    }, 'image/jpeg', 0.88);
   };
 
   const informarErro = (mensagem, campo) => {
@@ -141,14 +199,29 @@ export default function Registrar() {
             <span className="text-xs text-slate-400 mt-1">JPEG, PNG ou WebP · max 45MB · ate 5 fotos</span>
             <input id="report-photos" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={handleFiles} className="sr-only" aria-describedby="report-photos-help" />
           </label>
-          <div className="mt-3 flex justify-center">
-            <label htmlFor="report-camera" className="btn-outline inline-flex items-center gap-2 cursor-pointer">
+          <div className="mt-3 flex flex-wrap justify-center gap-2">
+            <button type="button" onClick={abrirCamera} className="btn-outline inline-flex items-center gap-2">
               <i aria-hidden="true" className="fa-solid fa-camera" />
-              Tirar ou escolher uma foto
-              <input id="report-camera" type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFiles} className="sr-only" aria-describedby="report-photos-help" />
+              Tirar foto agora
+            </button>
+            <label htmlFor="report-camera" className="btn-outline inline-flex items-center gap-2 cursor-pointer">
+              <i aria-hidden="true" className="fa-solid fa-image" />
+              Escolher da galeria
               <input id="report-camera" type="file" accept="image/*" onChange={handleFiles} className="sr-only" aria-describedby="report-photos-help" />
             </label>
           </div>
+          {cameraAberta && (
+            <div className="mt-4 space-y-3">
+              <video ref={videoRef} autoPlay playsInline muted className="w-full max-h-96 rounded-xl bg-black object-contain" aria-label="Pré-visualização da câmera" />
+              <div className="flex justify-center gap-2">
+                <button type="button" onClick={tirarFoto} className="btn-primary inline-flex items-center gap-2">
+                  <i aria-hidden="true" className="fa-solid fa-camera" />
+                  Capturar foto
+                </button>
+                <button type="button" onClick={fecharCamera} className="btn-outline">Cancelar</button>
+              </div>
+            </div>
+          )}
           <p id="report-photos-help" className="sr-only">Selecione até cinco imagens JPEG, PNG ou WebP, com no máximo cinco megabytes cada.</p>
           {previews.length > 0 && (
             <div className="mt-3 flex gap-2 flex-wrap">
