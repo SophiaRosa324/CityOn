@@ -144,8 +144,8 @@ export default function Registrar() {
           <div className="mt-3 flex justify-center">
             <label htmlFor="report-camera" className="btn-outline inline-flex items-center gap-2 cursor-pointer">
               <i aria-hidden="true" className="fa-solid fa-camera" />
-              Tirar foto agora
-              <input id="report-camera" type="file" accept="image/*" capture="environment" onChange={handleFiles} className="sr-only" aria-describedby="report-photos-help" />
+              Tirar ou escolher uma foto
+              <input id="report-camera" type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFiles} className="sr-only" aria-describedby="report-photos-help" />
             </label>
           </div>
           <p id="report-photos-help" className="sr-only">Selecione até cinco imagens JPEG, PNG ou WebP, com no máximo cinco megabytes cada.</p>
