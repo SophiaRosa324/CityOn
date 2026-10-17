@@ -166,7 +166,6 @@ button, a, input, select, textarea { touch-action: manipulation; }
   box-shadow: 0 8px 24px #0f172a33;
 }
 .accessibility-label { display: block; margin: .8rem 0 .35rem; font-size: .875rem; font-weight: 600; }
-.libras-support { margin-top: .5rem; border-bottom: 1px solid #cbd5e1; padding-bottom: 1rem; }
 .accessibility-check { display: flex; align-items: center; gap: .6rem; margin-top: 1rem; font-size: .875rem; }
 .accessibility-check input { width: 1.1rem; height: 1.1rem; accent-color: #244a9a; }
 .accessibility-reset { margin-top: .8rem; color: #173b80; font-weight: 600; text-decoration: underline; }
@@ -174,7 +173,6 @@ button, a, input, select, textarea { touch-action: manipulation; }
 
 html.dark .accessibility-trigger, html.dark .accessibility-panel { background: #0f172a; color: #f8fafc; border-color: #64748b; }
 html.dark .accessibility-panel .input { background: #111827; color: #f8fafc; }
-html.dark .libras-support { border-color: #64748b; }
 
 html[data-contrast="high"] body { background: #000 !important; color: #fff !important; }
 html[data-contrast="high"] .card,

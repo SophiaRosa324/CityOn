@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import LibrasSupport from './LibrasSupport';
 
 const STORAGE_KEY = 'CityOn-accessibility';
 const DEFAULTS = { fontScale: '100', contrast: 'normal', reducedMotion: false };
@@ -78,14 +77,14 @@ export default function AccessibilityPanel() {
       <button
         type="button"
         className="accessibility-trigger"
-        aria-label={open ? 'Fechar opções de acessibilidade e Libras' : 'Abrir opções de acessibilidade e Libras'}
+        aria-label={open ? 'Fechar opções de acessibilidade' : 'Abrir opções de acessibilidade'}
         aria-expanded={open}
         aria-controls={open ? 'accessibility-panel' : undefined}
         onClick={() => setOpen(current => !current)}
         ref={triggerRef}
       >
         <i className="fa-solid fa-universal-access" aria-hidden="true" />
-        <span>Acessibilidade e Libras</span>
+        <span>Acessibilidade</span>
       </button>
       <section ref={panelRef} id="accessibility-panel" className="accessibility-panel" role="region" aria-label="Opções de acessibilidade" aria-labelledby="accessibility-title" tabIndex="-1" hidden={!open} onKeyDown={event => {
           if (event.key === 'Escape') {
@@ -98,7 +97,6 @@ export default function AccessibilityPanel() {
               <i className="fa-solid fa-xmark" aria-hidden="true" />
             </button>
           </div>
-          <LibrasSupport />
           <label className="accessibility-label" htmlFor="font-scale">Tamanho do texto</label>
           <select id="font-scale" className="input" value={preferences.fontScale} onChange={event => update('fontScale', event.target.value)}>
             <option value="100">Padrão (100%)</option>

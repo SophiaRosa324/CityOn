@@ -51,7 +51,6 @@ Desenvolver uma plataforma web colaborativa para registrar, visualizar e acompan
 - **Interação com ocorrências:** possibilidade de votar e favoritar registros, conforme as funcionalidades disponíveis.
 - **Perfil do usuário:** consulta e atualização de informações pessoais.
 - **Histórico pessoal:** acompanhamento das ocorrências relacionadas à conta.
-- **Orientações em Libras:** geração de vídeo com orientações gerais acessível pelo painel de acessibilidade em todas as telas.
 
 ### <samp> Para administradores </samp>
 
@@ -355,7 +354,6 @@ As variáveis devem ser configuradas nos arquivos `.env` de cada parte da aplica
 | `JWT_SECRET` | Segredo utilizado para assinar tokens JWT. |
 | `JWT_EXPIRES_IN` | Tempo de validade dos tokens. |
 | `CORS_ORIGIN` | Origem ou origens autorizadas para acesso à API. |
-| `VLIBRAS_API_BASE_URL` | URL-base do serviço vLibras, configurada somente no backend. O Swagger fornecido não define host nem `basePath`; a integração fica indisponível até esta variável ser preenchida. |
 | `FIREBASE_PROJECT_ID` | Identificador do projeto Firebase. |
 | `FIREBASE_CLIENT_EMAIL` | E-mail da conta de serviço do Firebase. |
 | `FIREBASE_PRIVATE_KEY` | Chave privada da conta de serviço do Firebase. |
@@ -372,7 +370,6 @@ As variáveis devem ser configuradas nos arquivos `.env` de cada parte da aplica
 | `VITE_API_FALLBACK_URL` | URL opcional de reserva incluindo `/api`, usada automaticamente se o backend primário estiver indisponível. |
 
 **Importante:** nunca envie arquivos `.env`, senhas, tokens ou chaves privadas para o GitHub. Utilize valores próprios para cada ambiente e não mantenha credenciais padrão em produção.
-O recurso de Libras usa os endpoints documentados de tradução e geração/consulta de vídeo. O Swagger não informa esquemas detalhados para as respostas: a integração espera uma glosa como texto ou nos campos `glosa`/`gloss`, um `id` ao solicitar o vídeo e `status` na consulta de estado (com `fileName` ou `filename` quando pronto). A URL do provedor e eventuais credenciais, se o contrato do serviço mudar, devem ser configuradas no ambiente privado do backend; não as coloque em variáveis `VITE_*`.
 Gere `JWT_SECRET` com pelo menos 32 bytes aleatórios (por exemplo, `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`), guarde-o somente no gerenciador de segredos do ambiente e faça a rotação com controle: tokens JWT existentes deixarão de funcionar quando a chave mudar. As chaves `VITE_FIREBASE_*` são incorporadas ao bundle e não devem ser tratadas como segredos; restrinja seu uso no Firebase por domínio, APIs e regras.
 
 ### <samp> Segurança em produção e manutenção </samp>
