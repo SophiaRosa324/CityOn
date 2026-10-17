@@ -102,14 +102,14 @@ export default function LeafletMap({
       const icon  = L.divIcon({
         className: '',
         html: `<div style="
-          background:${color};width:16px;height:16px;
-          border-radius:50%;border:3px solid white;
+          background:${color};width:32px;height:32px;
+          border-radius:50%;
           box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:pointer;
           display:flex;align-items:center;justify-content:center;
-          color:white;font-size:8px
+          color:white;font-size:18px
         ">${statusIcon ? `<i class="fa-solid ${statusIcon}" aria-hidden="true"></i>` : ''}</div>`,
-        iconSize:   [30, 30],
-        iconAnchor: [8, 8],
+        iconSize:   [32, 32],
+        iconAnchor: [16, 16],
       });
 
       const statusText = marker.status?.nome || 'Status não informado';
