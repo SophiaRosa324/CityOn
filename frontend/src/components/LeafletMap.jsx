@@ -108,7 +108,7 @@ export default function LeafletMap({
           display:flex;align-items:center;justify-content:center;
           color:white;font-size:8px
         ">${statusIcon ? `<i class="fa-solid ${statusIcon}" aria-hidden="true"></i>` : ''}</div>`,
-        iconSize:   [16, 16],
+        iconSize:   [30, 30],
         iconAnchor: [8, 8],
       });
 
