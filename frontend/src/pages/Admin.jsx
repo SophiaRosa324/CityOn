@@ -514,7 +514,7 @@ export default function Admin() {
                 <caption className="sr-only">Ocorrências registradas e ações administrativas disponíveis</caption>
                 <thead className="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
                   <tr>
-                    {['#', 'Título', 'Categoria', 'Usuário', 'Data', 'Status', 'Imagem', 'Ações'].map(h => (
+                    {['#', 'Imagem', 'Título', 'Categoria', 'Usuário', 'Data', 'Status', 'Ações'].map(h => (
                       <th key={h} scope="col" className="text-left px-4 py-3 text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase whitespace-nowrap">{h}</th>
                     ))}
                   </tr>
