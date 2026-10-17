@@ -136,7 +136,7 @@ button, a, input, select, textarea { touch-action: manipulation; }
 .accessibility-control {
   position: fixed;
   z-index: 60;
-  top: 5rem;
+  bottom: 1rem;
   right: 1rem;
 }
 .accessibility-trigger {
@@ -154,8 +154,10 @@ button, a, input, select, textarea { touch-action: manipulation; }
   box-shadow: 0 2px 8px #0f172a22;
 }
 .accessibility-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + .5rem);
   width: min(20rem, calc(100vw - 2rem));
-  margin-top: .5rem;
   max-height: min(70vh, 32rem);
   overflow-y: auto;
   border: 1px solid #cbd5e1;
@@ -384,7 +386,6 @@ html[data-motion="reduced"] [aria-label="Navegação da apresentação"] > butto
   [aria-label="Navegação da apresentação"] > button { width: .75rem !important; }
 }
 @media (max-width: 640px) {
-  .accessibility-control { top: auto; bottom: 1rem; right: .75rem; }
+  .accessibility-control { right: .75rem; }
   .accessibility-trigger { padding: .65rem .8rem; }
-  .accessibility-panel { position: absolute; right: 0; bottom: calc(100% + .5rem); }
 }
