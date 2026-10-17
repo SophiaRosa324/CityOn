@@ -175,6 +175,7 @@ export default function Admin() {
         const planilha = workbook.addWorksheet('Ocorrências');
         planilha.columns = [
           { header: 'ID', key: 'ID', width: 9 },
+          { header: 'Imagem', key: 'Imagem', width: 18 },
           { header: 'Título', key: 'Título', width: 32 },
           { header: 'Categoria', key: 'Categoria', width: 20 },
           { header: 'Bairro', key: 'Bairro', width: 20 },
@@ -183,7 +184,7 @@ export default function Admin() {
           { header: 'Endereço', key: 'Endereço', width: 32 },
           { header: 'Data de criação', key: 'Data de criação', width: 18 },
           { header: 'Deletada', key: 'Deletada', width: 12 },
-          { header: 'Imagem', key: 'Imagem', width: 18 },
+          
         ];
         planilha.getRow(1).font = { bold: true };
 
@@ -241,9 +242,10 @@ export default function Admin() {
 
       autoTable(doc, {
         startY: 32,
-        head: [['ID', 'Título', 'Categoria', 'Bairro', 'Usuário', 'Status', 'Endereço', 'Data de criação', 'Deletada', 'Imagem']],
+        head: [['ID','Imagem', 'Título', 'Categoria', 'Bairro', 'Usuário', 'Status', 'Endereço', 'Data de criação', 'Deletada' ]],
         body: linhas.map((linha, index) => [
           linha.ID,
+          imagens[index]?.data ? '' : linha.Imagem,
           linha.Título,
           linha.Categoria,
           linha.Bairro,
@@ -252,7 +254,7 @@ export default function Admin() {
           linha.Endereço,
           linha['Data de criação'],
           linha.Deletada,
-          imagens[index]?.data ? '' : linha.Imagem,
+          
         ]),
         styles: { fontSize: 6, cellPadding: 2, minCellHeight: 20, overflow: 'linebreak' },
         headStyles: { fillColor: [37, 99, 235], textColor: 255 },
@@ -525,6 +527,19 @@ export default function Admin() {
                   ) : ocorrencias.map(o => (
                     <tr key={o.id} className={`hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors ${o.deletado_em ? 'opacity-50' : ''}`}>
                       <td className="px-4 py-3 text-slate-400 dark:text-slate-500 font-mono text-xs">#{o.id}</td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        {o.imagens?.[0]?.url ? (
+                          <button type="button"
+                            onClick={() => setImagemAmpliada({ url: o.imagens[0].url, titulo: o.titulo })}
+                            aria-label={`Ampliar imagem da ocorrência: ${o.titulo}`}
+                            className="block rounded focus-visible:outline-offset-2">
+                            <img src={o.imagens[0].url} alt={`Imagem da ocorrência: ${o.titulo}`}
+                              className="h-12 w-16 rounded object-cover ring-1 ring-slate-200 dark:ring-slate-600" />
+                          </button>
+                          ) : (
+                          <span className="text-xs text-slate-500 dark:text-slate-400">Sem imagem</span>
+                       )}
+                      </td>
                       <td className="px-4 py-3">
                         <p className="font-medium text-slate-900 dark:text-white max-w-xs truncate">{o.titulo}</p>
                         {o.deletado_em && <span className="text-xs text-red-500">deletada</span>}
@@ -536,20 +551,7 @@ export default function Admin() {
                       <td className="px-4 py-3 text-slate-500 dark:text-slate-400 whitespace-nowrap">
                         {new Date(o.criado_em).toLocaleDateString('pt-BR')}
                       </td>
-                      <td className="px-4 py-3"><StatusBadge nome={o.status?.nome} /></td>
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        {o.imagens?.[0]?.url ? (
-                          <button type="button"
-                            onClick={() => setImagemAmpliada({ url: o.imagens[0].url, titulo: o.titulo })}
-                            aria-label={`Ampliar imagem da ocorrência: ${o.titulo}`}
-                            className="block rounded focus-visible:outline-offset-2">
-                            <img src={o.imagens[0].url} alt={`Imagem da ocorrência: ${o.titulo}`}
-                              className="h-12 w-16 rounded object-cover ring-1 ring-slate-200 dark:ring-slate-600" />
-                          </button>
-                        ) : (
-                          <span className="text-xs text-slate-500 dark:text-slate-400">Sem imagem</span>
-                        )}
-                      </td>
+                      <td className="px-4 py-3"><StatusBadge nome={o.status?.nome} /></td>      
                       <td className="px-4 py-3">
                         <div className="flex gap-1">
                           {!o.deletado_em && (
