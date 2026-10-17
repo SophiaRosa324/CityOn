@@ -18,6 +18,13 @@ const STATUS_COLORS = {
   4: '#059669',  // Resolvido
 };
 
+const STATUS_ICONS = {
+  1: 'fa-hourglass-half',
+  2: 'fa-triangle-exclamation',
+  3: 'fa-magnifying-glass',
+  4: 'fa-circle-check',
+};
+
 /**
  * Componente de mapa reutilizável baseado em Leaflet.
  *
@@ -91,13 +98,16 @@ export default function LeafletMap({
       const { lat, lng, titulo, status_id } = marker;
       if (!lat || !lng) return;
       const color = STATUS_COLORS[status_id] ?? '#64748B';
+      const statusIcon = STATUS_ICONS[status_id];
       const icon  = L.divIcon({
         className: '',
         html: `<div style="
           background:${color};width:16px;height:16px;
           border-radius:50%;border:3px solid white;
-          box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:pointer
-        "></div>`,
+          box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:pointer;
+          display:flex;align-items:center;justify-content:center;
+          color:white;font-size:8px
+        ">${statusIcon ? `<i class="fa-solid ${statusIcon}" aria-hidden="true"></i>` : ''}</div>`,
         iconSize:   [16, 16],
         iconAnchor: [8, 8],
       });

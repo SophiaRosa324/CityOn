@@ -30,6 +30,7 @@ export default function Admin() {
   const [incDeletadas,  setIncDeletadas]  = useState(false);
   const [loadingOc,     setLoadingOc]     = useState(true);
   const [exportando,    setExportando]    = useState(false);
+  const [imagemAmpliada, setImagemAmpliada] = useState(null);
 
   // Modal de status
   const [modalStatus,   setModalStatus]   = useState(null);
@@ -124,6 +125,37 @@ export default function Admin() {
         return;
       }
 
+      const imagens = [];
+      for (let inicio = 0; inicio < lista.length; inicio += 6) {
+        const lote = await Promise.all(lista.slice(inicio, inicio + 6).map(async ocorrencia => {
+          const url = ocorrencia.imagens?.[0]?.url;
+          if (!url) return null;
+
+          try {
+            const resposta = await fetch(url);
+            if (!resposta.ok) throw new Error(`Falha HTTP ${resposta.status}`);
+            const bitmap = await createImageBitmap(await resposta.blob());
+            try {
+              const escala = Math.min(1, 320 / bitmap.width, 220 / bitmap.height);
+              const canvas = document.createElement('canvas');
+              canvas.width = Math.max(1, Math.round(bitmap.width * escala));
+              canvas.height = Math.max(1, Math.round(bitmap.height * escala));
+              const contexto = canvas.getContext('2d');
+              if (!contexto) throw new Error('Não foi possível preparar a miniatura da imagem.');
+              contexto.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+              return { url, data: canvas.toDataURL('image/png'), ratio: canvas.width / canvas.height };
+            } finally {
+              bitmap.close();
+            }
+          } catch (error) {
+            console.error(`Falha ao carregar imagem da ocorrência #${ocorrencia.id}.`, error);
+            return { url, error };
+          }
+        }));
+        imagens.push(...lote);
+      }
+
+      const imagensComFalha = imagens.filter(imagem => imagem?.error).length;
       const linhas = lista.map(o => ({
         ID: o.id,
         Título: o.titulo || '',
@@ -134,14 +166,53 @@ export default function Admin() {
         Endereço: o.endereco || '',
         'Data de criação': new Date(o.criado_em).toLocaleDateString('pt-BR'),
         Deletada: o.deletado_em ? 'Sim' : 'Não',
+        Imagem: o.imagens?.[0]?.url ? 'Abrir imagem' : 'Sem imagem',
       }));
 
       if (tipo === 'excel') {
         const ExcelJS = await import('exceljs');
         const workbook = new ExcelJS.Workbook();
         const planilha = workbook.addWorksheet('Ocorrências');
-        planilha.columns = Object.keys(linhas[0]).map(chave => ({ header: chave, key: chave }));
-        planilha.addRows(linhas);
+        planilha.columns = [
+          { header: 'ID', key: 'ID', width: 9 },
+          { header: 'Título', key: 'Título', width: 32 },
+          { header: 'Categoria', key: 'Categoria', width: 20 },
+          { header: 'Bairro', key: 'Bairro', width: 20 },
+          { header: 'Usuário', key: 'Usuário', width: 24 },
+          { header: 'Status', key: 'Status', width: 17 },
+          { header: 'Endereço', key: 'Endereço', width: 32 },
+          { header: 'Data de criação', key: 'Data de criação', width: 18 },
+          { header: 'Deletada', key: 'Deletada', width: 12 },
+          { header: 'Imagem', key: 'Imagem', width: 18 },
+        ];
+        planilha.getRow(1).font = { bold: true };
+
+        lista.forEach((ocorrencia, index) => {
+          const linha = planilha.addRow(linhas[index]);
+          linha.height = 48;
+          const imagem = imagens[index];
+          if (imagem?.data) {
+            const imageId = workbook.addImage({
+              base64: imagem.data,
+              extension: 'png',
+            });
+            const largura = Math.min(96, 48 * imagem.ratio);
+            const altura = largura / imagem.ratio;
+            planilha.addImage(imageId, {
+              tl: { col: 9, row: linha.number - 1 },
+              ext: { width: largura, height: altura },
+              editAs: 'oneCell',
+            });
+            linha.getCell('Imagem').value = '';
+          } else if (imagem?.url) {
+            linha.getCell('Imagem').value = {
+              text: 'Abrir imagem',
+              hyperlink: imagem.url,
+            };
+          } else {
+            linha.getCell('Imagem').value = 'Sem imagem';
+          }
+        });
 
         const arquivo = await workbook.xlsx.writeBuffer();
         const url = URL.createObjectURL(new Blob([arquivo], {
@@ -152,6 +223,9 @@ export default function Admin() {
         link.download = `ocorrencias-${new Date().toISOString().slice(0, 10)}.xlsx`;
         link.click();
         setTimeout(() => URL.revokeObjectURL(url), 0);
+        if (imagensComFalha) {
+          alert(`Não foi possível incorporar ${imagensComFalha} imagem(ns); foram incluídos links para acessá-las.`);
+        }
         return;
       }
 
@@ -167,25 +241,63 @@ export default function Admin() {
 
       autoTable(doc, {
         startY: 32,
-        head: [['ID', 'Título', 'Categoria', 'Bairro', 'Usuário', 'Status', 'Data de criação']],
-        body: linhas.map(linha => [
+        head: [['ID', 'Título', 'Categoria', 'Bairro', 'Usuário', 'Status', 'Endereço', 'Data de criação', 'Deletada', 'Imagem']],
+        body: linhas.map((linha, index) => [
           linha.ID,
           linha.Título,
           linha.Categoria,
           linha.Bairro,
           linha.Usuário,
           linha.Status,
+          linha.Endereço,
           linha['Data de criação'],
+          linha.Deletada,
+          imagens[index]?.data ? '' : linha.Imagem,
         ]),
-        styles: { fontSize: 7 },
+        styles: { fontSize: 6, cellPadding: 2, minCellHeight: 20, overflow: 'linebreak' },
         headStyles: { fillColor: [37, 99, 235], textColor: 255 },
         alternateRowStyles: { fillColor: [248, 250, 252] },
         margin: { left: 12, right: 12 },
+        columnStyles: {
+          0: { cellWidth: 10 },
+          1: { cellWidth: 32 },
+          2: { cellWidth: 21 },
+          3: { cellWidth: 20 },
+          4: { cellWidth: 26 },
+          5: { cellWidth: 20 },
+          6: { cellWidth: 38 },
+          7: { cellWidth: 21 },
+          8: { cellWidth: 14 },
+          9: { cellWidth: 24 },
+        },
+        didDrawCell: data => {
+          if (data.section !== 'body' || data.column.index !== 9) return;
+          const imagem = imagens[data.row.index];
+          if (imagem?.data) {
+            const maxWidth = data.cell.width - 4;
+            const maxHeight = data.cell.height - 4;
+            const largura = Math.min(maxWidth, maxHeight * imagem.ratio);
+            const altura = largura / imagem.ratio;
+            doc.addImage(
+              imagem.data,
+              'PNG',
+              data.cell.x + (data.cell.width - largura) / 2,
+              data.cell.y + (data.cell.height - altura) / 2,
+              largura,
+              altura,
+            );
+          } else if (imagem?.url) {
+            doc.link(data.cell.x, data.cell.y, data.cell.width, data.cell.height, { url: imagem.url });
+          }
+        },
       });
 
       doc.save(`ocorrencias-${new Date().toISOString().slice(0, 10)}.pdf`);
+      if (imagensComFalha) {
+        alert(`Não foi possível incorporar ${imagensComFalha} imagem(ns); foram incluídos links para acessá-las.`);
+      }
     } catch (error) {
-      console.error('Falha ao exportar ocorrências.');
+      console.error('Falha ao exportar ocorrências.', error);
       alert(error.response?.data?.erro || 'Erro ao exportar os dados.');
     } finally {
       setExportando(false);
@@ -396,20 +508,20 @@ export default function Admin() {
 
           <div className="card overflow-hidden p-0">
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="w-full min-w-[900px] text-sm">
                 <caption className="sr-only">Ocorrências registradas e ações administrativas disponíveis</caption>
                 <thead className="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
                   <tr>
-                    {['#', 'Título', 'Categoria', 'Usuário', 'Data', 'Status', 'Ações'].map(h => (
+                    {['#', 'Título', 'Categoria', 'Usuário', 'Data', 'Status', 'Imagem', 'Ações'].map(h => (
                       <th key={h} scope="col" className="text-left px-4 py-3 text-xs font-semibold text-slate-600 dark:text-slate-300 uppercase whitespace-nowrap">{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
                 {loadingOc ? (
-                    <tr><td colSpan={7} className="text-center py-12 text-slate-400 dark:text-slate-500"><i className="fa-solid fa-circle-notch fa-spin mr-2" />Carregando…</td></tr>
+                    <tr><td colSpan={8} className="text-center py-12 text-slate-400 dark:text-slate-500"><i className="fa-solid fa-circle-notch fa-spin mr-2" />Carregando…</td></tr>
                     ) : ocorrencias.length === 0 ? (
-                    <tr><td colSpan={7} className="text-center py-12 text-slate-400 dark:text-slate-500">Nenhuma ocorrência encontrada.</td></tr>
+                    <tr><td colSpan={8} className="text-center py-12 text-slate-400 dark:text-slate-500">Nenhuma ocorrência encontrada.</td></tr>
                   ) : ocorrencias.map(o => (
                     <tr key={o.id} className={`hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors ${o.deletado_em ? 'opacity-50' : ''}`}>
                       <td className="px-4 py-3 text-slate-400 dark:text-slate-500 font-mono text-xs">#{o.id}</td>
@@ -425,6 +537,19 @@ export default function Admin() {
                         {new Date(o.criado_em).toLocaleDateString('pt-BR')}
                       </td>
                       <td className="px-4 py-3"><StatusBadge nome={o.status?.nome} /></td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        {o.imagens?.[0]?.url ? (
+                          <button type="button"
+                            onClick={() => setImagemAmpliada({ url: o.imagens[0].url, titulo: o.titulo })}
+                            aria-label={`Ampliar imagem da ocorrência: ${o.titulo}`}
+                            className="block rounded focus-visible:outline-offset-2">
+                            <img src={o.imagens[0].url} alt={`Imagem da ocorrência: ${o.titulo}`}
+                              className="h-12 w-16 rounded object-cover ring-1 ring-slate-200 dark:ring-slate-600" />
+                          </button>
+                        ) : (
+                          <span className="text-xs text-slate-500 dark:text-slate-400">Sem imagem</span>
+                        )}
+                      </td>
                       <td className="px-4 py-3">
                         <div className="flex gap-1">
                           {!o.deletado_em && (
@@ -637,6 +762,21 @@ export default function Admin() {
             <Paginacao page={pageAu} total={totalAu} limit={30} onChange={setPageAu} />
           </div>
         </>
+      )}
+
+      {imagemAmpliada && (
+        <AccessibleDialog className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4"
+          labelledBy="admin-image-title" onDismiss={() => setImagemAmpliada(null)} closeOnBackdrop>
+          <div className="relative max-w-5xl max-h-[90vh]">
+            <h2 id="admin-image-title" className="sr-only">Imagem da ocorrência: {imagemAmpliada.titulo}</h2>
+            <img src={imagemAmpliada.url} alt={`Imagem da ocorrência: ${imagemAmpliada.titulo}`}
+              className="max-h-[85vh] max-w-full rounded-lg object-contain" />
+            <button type="button" onClick={() => setImagemAmpliada(null)} aria-label="Fechar imagem ampliada"
+              className="absolute -top-3 -right-3 h-9 w-9 rounded-full bg-white text-slate-900 shadow-lg hover:bg-slate-100">
+              <i className="fa-solid fa-xmark" />
+            </button>
+          </div>
+        </AccessibleDialog>
       )}
 
       {/* ── Modal de Status ── */}

@@ -91,6 +91,7 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.use('/api/auth',        require('./src/routes/auth'));
 app.use('/api/ocorrencias', require('./src/routes/ocorrencias'));
 app.use('/api/admin',       require('./src/routes/admin'));
+app.use('/api/libras',      require('./src/routes/libras'));
 app.get('/api/health',      (_req, res) => res.json({ status: 'ok', ts: new Date() }));
 
 // ── Handler de erros do Multer e outros ─────────────────────
