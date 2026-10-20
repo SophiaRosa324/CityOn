@@ -196,7 +196,7 @@ export default function Registrar() {
           <label htmlFor="report-photos" className="report-photo-label flex flex-col items-center justify-center border-2 border-dashed border-slate-300 rounded-xl p-6 cursor-pointer hover:border-brand transition-colors bg-slate-50">
             <i aria-hidden="true" className="fa-solid fa-folder-open text-3xl text-slate-400 mb-2" />
             <span className="text-sm text-slate-600 font-medium">Clique para selecionar imagens</span>
-            <span className="text-xs text-slate-400 mt-1">JPEG, PNG ou WebP · max 45MB · ate 5 fotos</span>
+            <span className="text-xs text-slate-400 mt-1">JPEG, PNG ou WebP · máximo 5 MB por foto · até 5 fotos</span>
             <input id="report-photos" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={handleFiles} className="sr-only" aria-describedby="report-photos-help" />
           </label>
           <div className="mt-3 flex flex-wrap justify-center gap-2">
@@ -222,7 +222,7 @@ export default function Registrar() {
               </div>
             </div>
           )}
-          <p id="report-photos-help" className="sr-only">Selecione até cinco imagens JPEG, PNG ou WebP, com no máximo cinco megabytes cada.</p>
+          <p id="report-photos-help" className="sr-only">Selecione até cinco imagens JPEG, PNG ou WebP. Cada foto pode ter no máximo 5 MB.</p>
           {previews.length > 0 && (
             <div className="mt-3 flex gap-2 flex-wrap">
               {previews.map((src, i) => (

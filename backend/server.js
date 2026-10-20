@@ -96,7 +96,7 @@ app.get('/api/health',      (_req, res) => res.json({ status: 'ok', ts: new Date
 // ── Handler de erros do Multer e outros ─────────────────────
 app.use((err, _req, res, _next) => {
   if (err.code === 'LIMIT_FILE_SIZE')
-    return res.status(400).json({ erro: 'Arquivo muito grande. Máximo 5MB.' });
+    return res.status(400).json({ erro: 'Arquivo muito grande. Máximo 5 MB por arquivo.' });
   if (err.code === 'LIMIT_FILE_COUNT')
     return res.status(400).json({ erro: 'Máximo 5 arquivos por envio.' });
   if (err.message === 'Somente imagens JPEG, PNG ou WebP são aceitas.')

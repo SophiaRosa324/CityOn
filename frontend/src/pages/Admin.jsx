@@ -200,7 +200,7 @@ export default function Admin() {
             const largura = Math.min(96, 48 * imagem.ratio);
             const altura = largura / imagem.ratio;
             planilha.addImage(imageId, {
-              tl: { col: 9, row: linha.number - 1 },
+              tl: { col: 1, row: linha.number - 1 },
               ext: { width: largura, height: altura },
               editAs: 'oneCell',
             });
@@ -273,7 +273,7 @@ export default function Admin() {
           9: { cellWidth: 24 },
         },
         didDrawCell: data => {
-          if (data.section !== 'body' || data.column.index !== 9) return;
+          if (data.section !== 'body' || data.column.index !== 1) return;
           const imagem = imagens[data.row.index];
           if (imagem?.data) {
             const maxWidth = data.cell.width - 4;
