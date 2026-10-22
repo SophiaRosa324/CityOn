@@ -499,7 +499,7 @@ export default function Admin() {
                   type="button"
                   onClick={() => exportarOcorrencias('pdf')}
                   disabled={exportando}
-                  className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 disabled:opacity-50 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300 dark:hover:bg-red-500/20"
+                  className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 disabled:opacity-50 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-300 dark:hover:bg-blue-500/20"
                 >
                   <i className="fa-solid fa-file-pdf" />
                   PDF
