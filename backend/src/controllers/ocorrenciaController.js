@@ -127,6 +127,13 @@ exports.criar = async (req, res) => {
     // Valida que a categoria existe
     const catExiste = await Categoria.findByPk(categoria_id);
     if (!catExiste) return res.status(400).json({ erro: 'Categoria inválida.' });
+    let bairroId = null;
+    if (bairro_id !== undefined && bairro_id !== '') {
+      bairroId = Number(bairro_id);
+      if (!Number.isInteger(bairroId) || bairroId < 1 || !(await Bairro.findByPk(bairroId))) {
+        return res.status(400).json({ erro: 'Bairro inválido.' });
+      }
+    }
 
     const ocorrencia = await Ocorrencia.create({
       titulo: titulo.trim(),
@@ -136,7 +143,7 @@ exports.criar = async (req, res) => {
       // data da ocorrência preenchida automaticamente com a data/hora atual
       data_ocorrencia: new Date(),
       categoria_id,
-      bairro_id: bairro_id || null,
+      bairro_id: bairroId,
       usuario_id: req.usuario.id,
       status_id: 1,
     });
@@ -194,7 +201,17 @@ exports.editar = async (req, res) => {
     if (latitude)          updates.latitude   = latitude;
     if (longitude)         updates.longitude  = longitude;
     if (categoria_id)      updates.categoria_id = categoria_id;
-    if (bairro_id != null) updates.bairro_id  = bairro_id || null;
+    if (bairro_id != null) {
+      if (bairro_id === '') {
+        updates.bairro_id = null;
+      } else {
+        const novoBairroId = Number(bairro_id);
+        if (!Number.isInteger(novoBairroId) || novoBairroId < 1 || !(await Bairro.findByPk(novoBairroId))) {
+          return res.status(400).json({ erro: 'Bairro inválido.' });
+        }
+        updates.bairro_id = novoBairroId;
+      }
+    }
 
     if (!Object.keys(updates).length)
       return res.status(400).json({ erro: 'Nenhum campo para atualizar.' });

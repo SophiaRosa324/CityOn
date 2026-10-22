@@ -228,14 +228,15 @@ exports.dashboard = async (req, res) => {
       ),
       Categoria.findAll({ attributes: ['id', 'nome'], order: [['nome', 'ASC']] }),
       sequelize.query(
-        `SELECT MIN(b.id)::int AS id, MIN(BTRIM(b.nome)) AS nome
+        `SELECT DISTINCT ON (LOWER(BTRIM(b.nome)))
+                b.id::int AS id, BTRIM(b.nome) AS nome
          FROM "Ocorrencias" o
          JOIN "Bairros" b ON b.id = o.bairro_id
          WHERE o.deletado_em IS NULL
+           AND o.bairro_id IS NOT NULL
            AND b.nome IS NOT NULL
            AND BTRIM(b.nome) <> ''
-         GROUP BY LOWER(BTRIM(b.nome))
-         ORDER BY LOWER(MIN(BTRIM(b.nome)))`,
+         ORDER BY LOWER(BTRIM(b.nome)), b.id`,
         { type: QueryTypes.SELECT }
       ),
     ]);
@@ -456,7 +457,17 @@ exports.editarOcorrencia = async (req, res) => {
     if (descricao != null) updates.descricao = descricao;
     if (endereco != null)  updates.endereco  = endereco;
     if (categoria_id)  updates.categoria_id = categoria_id;
-    if (bairro_id != null) updates.bairro_id = bairro_id || null;
+    if (bairro_id != null) {
+      if (bairro_id === '') {
+        updates.bairro_id = null;
+      } else {
+        const novoBairroId = Number(bairro_id);
+        if (!Number.isInteger(novoBairroId) || novoBairroId < 1 || !(await Bairro.findByPk(novoBairroId))) {
+          return res.status(400).json({ erro: 'Bairro inválido.' });
+        }
+        updates.bairro_id = novoBairroId;
+      }
+    }
     if (latitude)      updates.latitude     = latitude;
     if (longitude)     updates.longitude    = longitude;
 

@@ -210,9 +210,10 @@ function normalizarDashboardData(raw) {
       ...(data.comparativo || {}),
     },
     opcoes: {
-      bairros: [],
-      categorias: [],
-      ...(data.opcoes || {}),
+      categorias: Array.isArray(data.opcoes?.categorias) ? data.opcoes.categorias : [],
+      bairros: Array.isArray(data.opcoes?.bairros)
+        ? data.opcoes.bairros.filter(item => item && item.id != null && String(item.nome || '').trim())
+        : [],
     },
   };
 }
@@ -439,7 +440,7 @@ export default function Dashboard() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1fr_auto] lg:items-end">
           <label className="label mb-0">Data inicial<input className="input mt-1.5" type="date" required value={periodo.inicio} max={periodo.fim} onChange={event => setPeriodo(current => ({ ...current, inicio: event.target.value }))} /></label>
           <label className="label mb-0">Data final<input className="input mt-1.5" type="date" required value={periodo.fim} min={periodo.inicio} max={localIsoDate(new Date())} onChange={event => setPeriodo(current => ({ ...current, fim: event.target.value }))} /></label>
-          <label className="label mb-0">Bairro<select className="input mt-1.5" value={bairroId} onChange={event => setBairroId(event.target.value)}><option value="">Todos os bairros</option>{options.bairros.map(item => <option key={item.id} value={item.id}>{item.nome}</option>)}</select></label>
+          <label className="label mb-0">Bairro<select className="input mt-1.5" value={bairroId} onChange={event => setBairroId(event.target.value)}><option value="">Todos os bairros</option>{options.bairros.map(item => <option key={item.id} value={item.id}>{item.nome}</option>)}</select>{!options.bairros.length && <span className="mt-1 block text-xs font-normal text-slate-500">Nenhum bairro está associado a uma ocorrência ativa.</span>}</label>
           <label className="label mb-0">Categoria<select className="input mt-1.5" value={categoriaId} onChange={event => setCategoriaId(event.target.value)}><option value="">Todas as categorias</option>{options.categorias.map(item => <option key={item.id} value={item.id}>{item.nome}</option>)}</select></label>
           <button className="btn-primary min-h-11" type="submit" disabled={carregando}><i className="fa-solid fa-filter mr-2" />Aplicar</button>
         </div>
