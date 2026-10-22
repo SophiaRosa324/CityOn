@@ -57,15 +57,14 @@ export default function Registrar() {
     }));
   };
 
-  const preencherEnderecoDoMapa = useCallback(({ bairro }) => {
+  const preencherEnderecoDoMapa = useCallback(({ endereco, bairro }) => {
     const bairroEncontrado = bairros.find(item =>
       item.nome.localeCompare(bairro || '', 'pt-BR', { sensitivity: 'base' }) === 0
     );
-    const bairroNome = bairroEncontrado?.nome || bairro || '';
-    setBairroIdentificado(bairroNome);
+    setBairroIdentificado(bairroEncontrado?.nome || bairro || '');
     setForm(atual => ({
       ...atual,
-      endereco: bairroNome,
+      endereco: endereco || '',
       bairro_id: bairroEncontrado ? String(bairroEncontrado.id) : '',
     }));
   }, [bairros]);
@@ -266,8 +265,8 @@ export default function Registrar() {
           <div>
             <label className="label" htmlFor="report-address">Endereço da ocorrência</label>
             <input id="report-address" className="input bg-slate-50" readOnly value={form.endereco}
-              placeholder="O bairro será identificado ao marcar o ponto no mapa." />
-            <p id="report-address-help" className="mt-1 text-xs text-slate-500">Este campo exibe o bairro identificado no mapa e não pode ser editado.</p>
+              placeholder="O endereço será identificado ao marcar o ponto no mapa." />
+            <p id="report-address-help" className="mt-1 text-xs text-slate-500">O endereço é preenchido automaticamente pelo mapa e não pode ser editado.</p>
           </div>
           <div>
             <label className="label" htmlFor="report-neighborhood">Bairro identificado</label>

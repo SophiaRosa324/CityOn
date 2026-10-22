@@ -220,7 +220,7 @@ export default function OcorrenciaDetalhe() {
           {o.imagens.map((img, idx) => (
             <button key={img.id} type="button" onClick={event => { fotoTriggerRef.current = event.currentTarget; setFotoIdx(idx); }} aria-label={`Ampliar imagem ${idx + 1} da ocorrência: ${o.titulo}`}>
               <img src={img.url} alt={`Imagem ${idx + 1} da ocorrência ${o.titulo}${o.categoria?.nome ? `, categoria ${o.categoria.nome}` : ''}${o.endereco ? `, endereço ${o.endereco}` : ''}`}
-                className="h-56 w-auto object-cover rounded-xl flex-shrink-0 border border-slate-200 hover:opacity-90 transition-opacity" />
+                className="h-56 w-auto object-cover rounded-xl shrink-0 border border-slate-200 hover:opacity-90 transition-opacity" />
             </button>
           ))}
         </div>
