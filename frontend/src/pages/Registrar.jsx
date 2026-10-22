@@ -73,7 +73,7 @@ export default function Registrar() {
     setForm(atual => ({
       ...atual,
       endereco: endereco || '',
-      bairro_id: bairroEncontrado ? String(bairroEncontrado.id) : atual.bairro_id,
+      bairro_id: bairroEncontrado ? String(bairroEncontrado.id) : '',
     }));
   }, [bairros]);
 
@@ -278,14 +278,9 @@ export default function Registrar() {
           </div>
           <div>
             <label className="label" htmlFor="report-neighborhood">Bairro identificado</label>
-            <select id="report-neighborhood" className="input" name="bairro_id" value={form.bairro_id} onChange={handle}>
-              <option value="">Não informado</option>
-              {bairros.map(b => <option key={b.id} value={b.id}>{b.nome}</option>)}
-            </select>
-            <p className="mt-1 text-xs text-slate-500">
-              Selecione o bairro cadastrado. O mapa pode preencher esta opção automaticamente quando houver correspondência.
-              {bairroIdentificado && !form.bairro_id ? ` Bairro identificado no mapa: ${bairroIdentificado}.` : ''}
-            </p>
+            <input id="report-neighborhood" className="input bg-slate-50" readOnly value={
+              bairros.find(b => String(b.id) === form.bairro_id)?.nome || bairroIdentificado || 'Marque o ponto no mapa'
+            } />
           </div>
         </div>
 

@@ -163,7 +163,14 @@ exports.dashboard = async (req, res) => {
       return res.status(400).json({ erro: 'Bairro ou categoria inválida.' });
     }
     if (bairroId !== null) {
-      where += ' AND o.bairro_id = :bairroId';
+      where += ` AND EXISTS (
+        SELECT 1 FROM "Bairros" bairro_filtro
+        WHERE bairro_filtro.id = o.bairro_id
+          AND LOWER(BTRIM(bairro_filtro.nome)) = (
+            SELECT LOWER(BTRIM(bairro_selecionado.nome))
+            FROM "Bairros" bairro_selecionado WHERE bairro_selecionado.id = :bairroId
+          )
+      )`;
       filtros.bairroId = bairroId;
     }
     if (categoriaId !== null) {
@@ -230,12 +237,8 @@ exports.dashboard = async (req, res) => {
       sequelize.query(
         `SELECT DISTINCT ON (LOWER(BTRIM(b.nome)))
                 b.id::int AS id, BTRIM(b.nome) AS nome
-         FROM "Ocorrencias" o
-         JOIN "Bairros" b ON b.id = o.bairro_id
-         WHERE o.deletado_em IS NULL
-           AND o.bairro_id IS NOT NULL
-           AND b.nome IS NOT NULL
-           AND BTRIM(b.nome) <> ''
+         FROM "Bairros" b
+         WHERE b.nome IS NOT NULL AND BTRIM(b.nome) <> ''
          ORDER BY LOWER(BTRIM(b.nome)), b.id`,
         { type: QueryTypes.SELECT }
       ),
