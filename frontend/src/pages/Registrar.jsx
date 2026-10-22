@@ -57,18 +57,17 @@ export default function Registrar() {
     }));
   };
 
-  const preencherEnderecoDoMapa = useCallback(({ endereco, bairro }) => {
-    setBairroIdentificado(bairro || '');
-    setForm(atual => {
-      const bairroEncontrado = bairros.find(item =>
-        item.nome.localeCompare(bairro || '', 'pt-BR', { sensitivity: 'base' }) === 0
-      );
-      return {
-        ...atual,
-        endereco: endereco || atual.endereco,
-        bairro_id: bairroEncontrado ? String(bairroEncontrado.id) : atual.bairro_id,
-      };
-    });
+  const preencherEnderecoDoMapa = useCallback(({ bairro }) => {
+    const bairroEncontrado = bairros.find(item =>
+      item.nome.localeCompare(bairro || '', 'pt-BR', { sensitivity: 'base' }) === 0
+    );
+    const bairroNome = bairroEncontrado?.nome || bairro || '';
+    setBairroIdentificado(bairroNome);
+    setForm(atual => ({
+      ...atual,
+      endereco: bairroNome,
+      bairro_id: bairroEncontrado ? String(bairroEncontrado.id) : '',
+    }));
   }, [bairros]);
 
   const handleFiles = (e) => {
@@ -266,9 +265,9 @@ export default function Registrar() {
           </div>
           <div>
             <label className="label" htmlFor="report-address">Endereço da ocorrência</label>
-            <input id="report-address" className="input" name="endereco" value={form.endereco} onChange={handle}
-              placeholder="Rua, número, bairro ou ponto de referência..." maxLength={300} />
-            <p id="report-address-help" className="mt-1 text-xs text-slate-500">Ao marcar o ponto no mapa, este campo é preenchido automaticamente.</p>
+            <input id="report-address" className="input bg-slate-50" readOnly value={form.endereco}
+              placeholder="O bairro será identificado ao marcar o ponto no mapa." />
+            <p id="report-address-help" className="mt-1 text-xs text-slate-500">Este campo exibe o bairro identificado no mapa e não pode ser editado.</p>
           </div>
           <div>
             <label className="label" htmlFor="report-neighborhood">Bairro identificado</label>
