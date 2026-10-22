@@ -3,6 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import MapaLocalizacao from '../components/MapaLocalizacao';
 
+const normalizarNome = value => String(value || '')
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .replace(/\s+/g, ' ')
+  .trim()
+  .toLocaleLowerCase('pt-BR');
+
 export default function Registrar() {
   const nav = useNavigate();
   const tituloRef = useRef(null);
@@ -58,8 +65,9 @@ export default function Registrar() {
   };
 
   const preencherEnderecoDoMapa = useCallback(({ endereco, bairro }) => {
+    const bairroNormalizado = normalizarNome(bairro);
     const bairroEncontrado = bairros.find(item =>
-      item.nome.localeCompare(bairro || '', 'pt-BR', { sensitivity: 'base' }) === 0
+      normalizarNome(item.nome) === bairroNormalizado
     );
     setBairroIdentificado(bairroEncontrado?.nome || bairro || '');
     setForm(atual => ({

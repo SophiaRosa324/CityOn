@@ -170,6 +170,18 @@ exports.dashboard = async (req, res) => {
       where += ' AND o.categoria_id = :categoriaId';
       filtros.categoriaId = categoriaId;
     }
+    const whereAtributos = where.replace(
+      `AND ${dataLocalCriacao} BETWEEN CAST(:inicio AS date) AND CAST(:fim AS date)`,
+      ''
+    );
+    const inicioData = new Date(`${inicio}T00:00:00.000Z`);
+    const fimData = new Date(`${fim}T00:00:00.000Z`);
+    const diasPeriodo = Math.round((fimData - inicioData) / 86400000) + 1;
+    const anteriorFim = new Date(inicioData.getTime() - 86400000).toISOString().slice(0, 10);
+    const anteriorInicio = new Date(
+      inicioData.getTime() - diasPeriodo * 86400000
+    ).toISOString().slice(0, 10);
+    const filtrosComAnterior = { ...filtros, anteriorInicio, anteriorFim };
 
     const [indicadores] = await sequelize.query(
       `SELECT COUNT(*)::int AS total,
@@ -198,11 +210,13 @@ exports.dashboard = async (req, res) => {
         { type: QueryTypes.SELECT, replacements: filtros }
       ),
       sequelize.query(
-        `SELECT COALESCE(b.id, 0)::int AS id, COALESCE(b.nome, 'Não informado') AS nome,
+        `SELECT COALESCE(MIN(b.id), 0)::int AS id,
+                COALESCE(NULLIF(MIN(BTRIM(b.nome)), ''), 'Não informado') AS nome,
                 COUNT(o.id)::int AS total
          FROM "Ocorrencias" o LEFT JOIN "Bairros" b ON b.id = o.bairro_id
          WHERE ${where}
-         GROUP BY b.id, b.nome ORDER BY total DESC, nome LIMIT 8`,
+         GROUP BY LOWER(NULLIF(BTRIM(b.nome), ''))
+         ORDER BY total DESC, LOWER(COALESCE(NULLIF(MIN(BTRIM(b.nome)), ''), 'Não informado')) LIMIT 8`,
         { type: QueryTypes.SELECT, replacements: filtros }
       ),
       sequelize.query(
@@ -214,11 +228,98 @@ exports.dashboard = async (req, res) => {
       ),
       Categoria.findAll({ attributes: ['id', 'nome'], order: [['nome', 'ASC']] }),
       sequelize.query(
-        `SELECT MIN(id)::int AS id, MIN(nome) AS nome
-         FROM "Bairros"
-         GROUP BY LOWER(TRIM(nome))
-         ORDER BY LOWER(TRIM(MIN(nome)))`,
+        `SELECT MIN(b.id)::int AS id, MIN(BTRIM(b.nome)) AS nome
+         FROM "Ocorrencias" o
+         JOIN "Bairros" b ON b.id = o.bairro_id
+         WHERE o.deletado_em IS NULL
+           AND b.nome IS NOT NULL
+           AND BTRIM(b.nome) <> ''
+         GROUP BY LOWER(BTRIM(b.nome))
+         ORDER BY LOWER(MIN(BTRIM(b.nome)))`,
         { type: QueryTypes.SELECT }
+      ),
+    ]);
+
+    const [atendimento, qualidade, semSolucao, demanda, comparativo] = await Promise.all([
+      sequelize.query(
+        `WITH tempos AS (
+           SELECT o.id, o.criado_em,
+                  MIN(h.criado_em) FILTER (WHERE h.status_id <> 1) AS primeiro_atendimento,
+                  MIN(h.criado_em) FILTER (WHERE h.status_id = 4) AS resolvido_em
+           FROM "Ocorrencias" o
+           LEFT JOIN "HistoricoStatus" h ON h.ocorrencia_id = o.id
+           WHERE ${where}
+           GROUP BY o.id
+         )
+         SELECT
+           COUNT(*) FILTER (WHERE primeiro_atendimento IS NOT NULL)::int AS com_atendimento,
+           ROUND(AVG(EXTRACT(EPOCH FROM (primeiro_atendimento - criado_em)) / 86400)::numeric, 2)::float AS media_atendimento_dias,
+           ROUND((PERCENTILE_CONT(0.5) WITHIN GROUP
+             (ORDER BY EXTRACT(EPOCH FROM (primeiro_atendimento - criado_em)) / 86400)
+             FILTER (WHERE primeiro_atendimento IS NOT NULL))::numeric, 2)::float AS mediana_atendimento_dias,
+           COUNT(*) FILTER (WHERE resolvido_em IS NOT NULL)::int AS com_resolucao,
+           ROUND(AVG(EXTRACT(EPOCH FROM (resolvido_em - criado_em)) / 86400)::numeric, 2)::float AS media_resolucao_dias,
+           ROUND((PERCENTILE_CONT(0.5) WITHIN GROUP
+             (ORDER BY EXTRACT(EPOCH FROM (resolvido_em - criado_em)) / 86400)
+             FILTER (WHERE resolvido_em IS NOT NULL))::numeric, 2)::float AS mediana_resolucao_dias
+         FROM tempos`,
+        { type: QueryTypes.SELECT, replacements: filtros }
+      ),
+      sequelize.query(
+        `SELECT
+           COUNT(*)::int AS total,
+           COUNT(*) FILTER (WHERE o.bairro_id IS NULL)::int AS sem_bairro,
+           COUNT(*) FILTER (WHERE o.categoria_id IS NULL)::int AS sem_categoria,
+           COUNT(*) FILTER (WHERE o.atualizado_em IS NULL)::int AS sem_atualizacao_registrada
+         FROM "Ocorrencias" o WHERE ${where}`,
+        { type: QueryTypes.SELECT, replacements: filtros }
+      ),
+      sequelize.query(
+        `SELECT o.id, o.titulo, s.nome AS status,
+                ROUND(EXTRACT(EPOCH FROM (NOW() - o.criado_em)) / 86400, 1)::float AS dias_desde_registro,
+                o.criado_em
+         FROM "Ocorrencias" o
+         JOIN "Status" s ON s.id = o.status_id
+         WHERE ${where} AND o.status_id <> 4
+         ORDER BY o.criado_em ASC LIMIT 50`,
+        { type: QueryTypes.SELECT, replacements: filtros }
+      ),
+      sequelize.query(
+        `WITH dias AS (
+           SELECT generate_series(CAST(:inicio AS date), CAST(:fim AS date), INTERVAL '1 day')::date AS dia
+         ), registradas AS (
+           SELECT ${dataLocalCriacao} AS dia, COUNT(*)::int AS total
+           FROM "Ocorrencias" o WHERE ${where}
+           GROUP BY 1
+         ), resolvidas AS (
+           SELECT (h.criado_em AT TIME ZONE '${DASHBOARD_TIME_ZONE}')::date AS dia,
+                  COUNT(DISTINCT h.ocorrencia_id)::int AS total
+           FROM "HistoricoStatus" h
+           JOIN "Ocorrencias" o ON o.id = h.ocorrencia_id
+           WHERE h.status_id = 4 AND ${whereAtributos}
+             AND (h.criado_em AT TIME ZONE '${DASHBOARD_TIME_ZONE}')::date
+               BETWEEN CAST(:inicio AS date) AND CAST(:fim AS date)
+           GROUP BY 1
+         )
+         SELECT TO_CHAR(dias.dia, 'YYYY-MM-DD') AS data,
+                COALESCE(registradas.total, 0)::int AS registradas,
+                COALESCE(resolvidas.total, 0)::int AS resolvidas
+         FROM dias LEFT JOIN registradas ON registradas.dia = dias.dia
+                   LEFT JOIN resolvidas ON resolvidas.dia = dias.dia
+         ORDER BY dias.dia`,
+        { type: QueryTypes.SELECT, replacements: filtros }
+      ),
+      sequelize.query(
+        `SELECT
+           (SELECT COUNT(*)::int FROM "Ocorrencias" o
+            WHERE ${whereAtributos}
+              AND ${dataLocalCriacao} BETWEEN CAST(:anteriorInicio AS date) AND CAST(:anteriorFim AS date)) AS total_anterior,
+           (SELECT COUNT(*)::int FROM "HistoricoStatus" h
+            JOIN "Ocorrencias" o ON o.id = h.ocorrencia_id
+            WHERE h.status_id = 4 AND ${whereAtributos}
+              AND (h.criado_em AT TIME ZONE '${DASHBOARD_TIME_ZONE}')::date
+                BETWEEN CAST(:anteriorInicio AS date) AND CAST(:anteriorFim AS date)) AS resolvidas_anterior`,
+        { type: QueryTypes.SELECT, replacements: filtrosComAnterior }
       ),
     ]);
 
@@ -243,6 +344,20 @@ exports.dashboard = async (req, res) => {
       tendencia,
       opcoes: { categorias, bairros },
       fusoHorario: DASHBOARD_TIME_ZONE,
+      atendimento: atendimento[0],
+      qualidade: {
+        ...qualidade[0],
+        semAtualizacaoRecente: {
+          disponivel: false,
+          motivo: 'Não há uma regra oficial de recência ou prazo para classificar uma atualização como recente.',
+        },
+      },
+      semSolucao,
+      demanda,
+      comparativo: {
+        periodoAnterior: { inicio: anteriorInicio, fim: anteriorFim },
+        ...comparativo[0],
+      },
     });
   } catch (err) {
     responderErroInterno(res, err);
