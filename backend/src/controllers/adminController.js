@@ -132,7 +132,7 @@ exports.dashboard = async (req, res) => {
       return res.status(400).json({ erro: 'Informe um período válido no formato AAAA-MM-DD.' });
     }
 
-    const filtros = { inicio, fimExclusive: new Date(
+    const filtros = { inicio, fim, fimExclusive: new Date(
       new Date(`${fim}T00:00:00.000Z`).getTime() + 24 * 60 * 60 * 1000
     ).toISOString() };
     let where = 'o.deletado_em IS NULL AND o.criado_em >= :inicio AND o.criado_em < :fimExclusive';
