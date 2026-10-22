@@ -37,8 +37,12 @@ function formatDays(value) {
   return value == null ? 'Indisponível' : `${String(value).replace('.', ',')} dias`;
 }
 
+function formatPercent(value) {
+  return value == null ? 'Indisponível' : `${value}%`;
+}
+
 function percentage(value, total) {
-  return total ? `${Math.round((value / total) * 1000) / 10}%` : '0%';
+  return value == null || total == null ? 'Indisponível' : total ? `${Math.round((value / total) * 1000) / 10}%` : '0%';
 }
 
 function saveBlob(blob, filename) {
@@ -160,11 +164,57 @@ function Trend({ items, resolved = false }) {
 }
 
 function statusItems(data) {
-  return data.porStatus.map(item => ({ label: item.nome, value: item.total }));
+  return (Array.isArray(data?.porStatus) ? data.porStatus : []).map(item => ({ label: item.nome, value: item.total }));
 }
 
 function chartItems(data, key) {
-  return data[key].map(item => ({ label: item.nome, value: item.total }));
+  return (Array.isArray(data?.[key]) ? data[key] : []).map(item => ({ label: item.nome, value: item.total }));
+}
+
+function normalizarDashboardData(raw) {
+  const data = raw && typeof raw === 'object' ? raw : {};
+  return {
+    ...data,
+    indicadores: {
+      total: null,
+      pendentes: null,
+      em_analise: null,
+      urgentes: null,
+      resolvidos: null,
+      taxaResolucao: null,
+      ...(data.indicadores || {}),
+    },
+    porStatus: Array.isArray(data.porStatus) ? data.porStatus : [],
+    porCategoria: Array.isArray(data.porCategoria) ? data.porCategoria : [],
+    porBairro: Array.isArray(data.porBairro) ? data.porBairro : [],
+    demanda: Array.isArray(data.demanda) ? data.demanda : [],
+    semSolucao: Array.isArray(data.semSolucao) ? data.semSolucao : [],
+    atendimento: {
+      media_atendimento_dias: null,
+      mediana_atendimento_dias: null,
+      media_resolucao_dias: null,
+      mediana_resolucao_dias: null,
+      ...(data.atendimento || {}),
+    },
+    qualidade: {
+      total: null,
+      sem_bairro: null,
+      sem_categoria: null,
+      sem_atualizacao_registrada: null,
+      ...(data.qualidade || {}),
+    },
+    comparativo: {
+      total_anterior: null,
+      resolvidas_anterior: null,
+      periodoAnterior: { inicio: null, fim: null },
+      ...(data.comparativo || {}),
+    },
+    opcoes: {
+      bairros: [],
+      categorias: [],
+      ...(data.opcoes || {}),
+    },
+  };
 }
 
 export default function Dashboard() {
@@ -192,7 +242,7 @@ export default function Dashboard() {
         atualizacao,
       },
     })
-      .then(response => { if (ativo) setData(response.data); })
+      .then(response => { if (ativo) setData(normalizarDashboardData(response.data)); })
       .catch(error => {
         if (ativo) {
           setData(null);
@@ -242,7 +292,7 @@ export default function Dashboard() {
           writeMetric('Em análise', data.indicadores.em_analise);
           writeMetric('Urgentes', data.indicadores.urgentes);
           writeMetric('Resolvidas', data.indicadores.resolvidos);
-          writeMetric('Taxa de resolução', `${data.indicadores.taxaResolucao}%`);
+          writeMetric('Taxa de resolução', formatPercent(data.indicadores.taxaResolucao));
           charts = [
             { title: 'Bairros', values: chartItems(data, 'porBairro') },
             { title: 'Categorias', values: chartItems(data, 'porCategoria') },
@@ -304,7 +354,7 @@ export default function Dashboard() {
             ['Em análise', data.indicadores.em_analise, 'Período selecionado'],
             ['Urgentes', data.indicadores.urgentes, 'Período selecionado'],
             ['Resolvidas', data.indicadores.resolvidos, 'Período selecionado'],
-            ['Taxa de resolução', `${data.indicadores.taxaResolucao}%`, 'Período selecionado'],
+            ['Taxa de resolução', formatPercent(data.indicadores.taxaResolucao), 'Período selecionado'],
           ]);
           addRows([[], ['Bairro', 'Ocorrências'], ...data.porBairro.map(item => [item.nome, item.total]), [], ['Categoria', 'Ocorrências'], ...data.porCategoria.map(item => [item.nome, item.total])]);
         } else if (tab === 'atendimento') {
@@ -415,7 +465,7 @@ export default function Dashboard() {
               <Metric label="Em análise" value={formatNumber(data.indicadores.em_analise)} icon="fa-magnifying-glass" color="indigo" />
               <Metric label="Urgentes" value={formatNumber(data.indicadores.urgentes)} icon="fa-triangle-exclamation" color="red" />
               <Metric label="Resolvidas" value={formatNumber(data.indicadores.resolvidos)} icon="fa-circle-check" color="emerald" />
-              <Metric label="Taxa de resolução" value={`${data.indicadores.taxaResolucao}%`} icon="fa-chart-pie" color="emerald" />
+              <Metric label="Taxa de resolução" value={formatPercent(data.indicadores.taxaResolucao)} icon="fa-chart-pie" color="emerald" />
             </div>
             <Panel title="Evolução compacta das ocorrências" description="Registros criados por dia no período selecionado."><Trend items={data.demanda} /></Panel>
             <div className="grid gap-4 lg:grid-cols-2"><Panel title="Bairros com maior volume"><BarList items={chartItems(data, 'porBairro')} /></Panel><Panel title="Categorias com maior volume"><BarList items={chartItems(data, 'porCategoria')} /></Panel></div>
