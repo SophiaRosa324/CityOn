@@ -6,6 +6,20 @@ const responderErroInterno = require('../utils/responderErroInterno');
 const { ficaEmSorocaba } = require('../utils/geografia');
 
 const isSuperAdmin = (req) => req.usuario && req.usuario.papel === 'super_admin';
+const DASHBOARD_TIME_ZONE = 'America/Sao_Paulo';
+
+function dateInDashboardTimeZone(date) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: DASHBOARD_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date).reduce((values, part) => {
+    if (part.type !== 'literal') values[part.type] = part.value;
+    return values;
+  }, {});
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
 
 const NAO_DELETADO = { deletado_em: null };
 
@@ -117,9 +131,11 @@ exports.graficos = async (req, res) => {
 // GET /api/admin/dashboard
 exports.dashboard = async (req, res) => {
   try {
-    const hoje = new Date().toISOString().slice(0, 10);
-    const dataInicialPadrao = new Date(Date.now() - 29 * 24 * 60 * 60 * 1000)
-      .toISOString().slice(0, 10);
+    res.set('Cache-Control', 'no-store, max-age=0');
+    const hoje = dateInDashboardTimeZone(new Date());
+    const dataInicialPadrao = dateInDashboardTimeZone(
+      new Date(Date.now() - 29 * 24 * 60 * 60 * 1000)
+    );
     const inicio = req.query.inicio || dataInicialPadrao;
     const fim = req.query.fim || hoje;
     const validarData = (valor) => {
@@ -132,10 +148,9 @@ exports.dashboard = async (req, res) => {
       return res.status(400).json({ erro: 'Informe um período válido no formato AAAA-MM-DD.' });
     }
 
-    const filtros = { inicio, fim, fimExclusive: new Date(
-      new Date(`${fim}T00:00:00.000Z`).getTime() + 24 * 60 * 60 * 1000
-    ).toISOString() };
-    let where = 'o.deletado_em IS NULL AND o.criado_em >= :inicio AND o.criado_em < :fimExclusive';
+    const filtros = { inicio, fim };
+    const dataLocalCriacao = `(o.criado_em AT TIME ZONE '${DASHBOARD_TIME_ZONE}')::date`;
+    let where = `o.deletado_em IS NULL AND ${dataLocalCriacao} BETWEEN CAST(:inicio AS date) AND CAST(:fim AS date)`;
 
     const validarId = (valor) => {
       if (valor === undefined || valor === '') return null;
@@ -145,7 +160,7 @@ exports.dashboard = async (req, res) => {
     const bairroId = validarId(req.query.bairro_id);
     const categoriaId = validarId(req.query.categoria_id);
     if (bairroId === false || categoriaId === false) {
-      return res.status(400).json({ erro: 'Região ou categoria inválida.' });
+      return res.status(400).json({ erro: 'Bairro ou categoria inválida.' });
     }
     if (bairroId !== null) {
       where += ' AND o.bairro_id = :bairroId';
@@ -183,7 +198,7 @@ exports.dashboard = async (req, res) => {
         { type: QueryTypes.SELECT, replacements: filtros }
       ),
       sequelize.query(
-        `SELECT COALESCE(b.id, 0)::int AS id, COALESCE(b.nome, 'Sem região') AS nome,
+        `SELECT COALESCE(b.id, 0)::int AS id, COALESCE(b.nome, 'Não informado') AS nome,
                 COUNT(o.id)::int AS total
          FROM "Ocorrencias" o LEFT JOIN "Bairros" b ON b.id = o.bairro_id
          WHERE ${where}
@@ -193,18 +208,24 @@ exports.dashboard = async (req, res) => {
       sequelize.query(
         `SELECT TO_CHAR(d.dia::date, 'YYYY-MM-DD') AS data, COUNT(o.id)::int AS total
          FROM generate_series(CAST(:inicio AS date), CAST(:fim AS date), INTERVAL '1 day') AS d(dia)
-         LEFT JOIN "Ocorrencias" o ON o.criado_em::date = d.dia::date AND ${where}
+         LEFT JOIN "Ocorrencias" o ON ${dataLocalCriacao} = d.dia::date AND ${where}
          GROUP BY d.dia ORDER BY d.dia`,
         { type: QueryTypes.SELECT, replacements: filtros }
       ),
       Categoria.findAll({ attributes: ['id', 'nome'], order: [['nome', 'ASC']] }),
-      Bairro.findAll({ attributes: ['id', 'nome'], order: [['nome', 'ASC']] }),
+      sequelize.query(
+        `SELECT MIN(id)::int AS id, MIN(nome) AS nome
+         FROM "Bairros"
+         GROUP BY LOWER(TRIM(nome))
+         ORDER BY LOWER(TRIM(MIN(nome)))`,
+        { type: QueryTypes.SELECT }
+      ),
     ]);
 
     const nomeBairro = bairroId === null ? null : bairros.find(b => b.id === bairroId)?.nome || null;
     const nomeCategoria = categoriaId === null ? null : categorias.find(c => c.id === categoriaId)?.nome || null;
     if ((bairroId !== null && !nomeBairro) || (categoriaId !== null && !nomeCategoria)) {
-      return res.status(400).json({ erro: 'Região ou categoria não encontrada.' });
+      return res.status(400).json({ erro: 'Bairro ou categoria não encontrado.' });
     }
 
     const total = indicadores.total;
@@ -221,6 +242,7 @@ exports.dashboard = async (req, res) => {
       porBairro,
       tendencia,
       opcoes: { categorias, bairros },
+      fusoHorario: DASHBOARD_TIME_ZONE,
     });
   } catch (err) {
     responderErroInterno(res, err);

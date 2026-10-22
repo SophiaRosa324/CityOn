@@ -27,7 +27,7 @@ function getChartData(data) {
   return [
     { title: 'Ocorrências por categoria', name: 'Categorias', values: data.porCategoria.map(item => ({ label: item.nome, value: item.total })) },
     { title: 'Ocorrências por status', name: 'Status', values: data.porStatus.map(item => ({ label: item.nome, value: item.total })) },
-    { title: 'Regiões com mais ocorrências', name: 'Regiões', values: data.porBairro.map(item => ({ label: item.nome, value: item.total })) },
+    { title: 'Ocorrências por bairro', name: 'Bairros', values: data.porBairro.map(item => ({ label: item.nome, value: item.total })) },
     { title: 'Evolução diária de ocorrências', name: 'Evolução diária', line: true, values: data.tendencia.map(item => ({ label: formatDate(item.data), value: item.total, date: item.data })) },
   ];
 }
@@ -195,7 +195,12 @@ export default function Dashboard() {
       },
     })
       .then(resposta => { if (ativo) setData(resposta.data); })
-      .catch(() => { if (ativo) { setData(null); setErro('Não foi possível carregar o dashboard. Tente novamente.'); } })
+      .catch(error => {
+        if (ativo) {
+          setData(null);
+          setErro(error.response?.data?.erro || 'Não foi possível carregar o dashboard. Tente novamente.');
+        }
+      })
       .finally(() => { if (ativo) setCarregando(false); });
     return () => { ativo = false; };
   }, [filtros, atualizacao]);
@@ -234,7 +239,7 @@ export default function Dashboard() {
       pdf.setFontSize(9);
       pdf.text(`Período: ${formatDate(data.periodo.inicio)} a ${formatDate(data.periodo.fim)}  ·  Atualizado em ${new Date(data.atualizadoEm).toLocaleString('pt-BR')}`, 15, 22);
       const filtrosAtivos = [data.filtros.bairro, data.filtros.categoria].filter(Boolean);
-      pdf.text(`Filtros: ${filtrosAtivos.length ? filtrosAtivos.join(' · ') : 'Todas as regiões e categorias'}`, 15, 28);
+      pdf.text(`Filtros: ${filtrosAtivos.length ? filtrosAtivos.join(' · ') : 'Todos os bairros e categorias'}`, 15, 28);
 
       const cardWidth = (pageWidth - 30 - 5 * 3) / 6;
       cards.forEach(([label, value], index) => {
@@ -341,7 +346,7 @@ export default function Dashboard() {
       resumo.addRows([
         ['Dashboard de gestão da cidade'],
         ['Período', `${formatDate(data.periodo.inicio)} a ${formatDate(data.periodo.fim)}`],
-        ['Região', data.filtros.bairro || 'Todas'],
+        ['Bairro', data.filtros.bairro || 'Todos'],
         ['Categoria', data.filtros.categoria || 'Todas'],
         ['Atualizado em', new Date(data.atualizadoEm).toLocaleString('pt-BR')],
         [],
@@ -361,7 +366,7 @@ export default function Dashboard() {
       const chartData = getChartData(data);
       chartData.forEach(chart => {
         const sheet = workbook.addWorksheet(chart.name);
-        sheet.columns = [{ header: chart.line ? 'Data' : chart.name === 'Categorias' ? 'Categoria' : chart.name === 'Regiões' ? 'Região' : 'Status', key: 'label', width: 28 }, { header: 'Ocorrências', key: 'value', width: 18 }];
+        sheet.columns = [{ header: chart.line ? 'Data' : chart.name === 'Categorias' ? 'Categoria' : chart.name === 'Bairros' ? 'Bairro' : 'Status', key: 'label', width: 28 }, { header: 'Ocorrências', key: 'value', width: 18 }];
         sheet.addRows(chart.values);
         sheet.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
         sheet.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF244A9A' } };
@@ -423,9 +428,9 @@ export default function Dashboard() {
           <label className="label mb-0">Data final
             <input className="input mt-1.5" type="date" required value={periodo.fim} min={periodo.inicio} max={localIsoDate(new Date())} onChange={event => setPeriodo(current => ({ ...current, fim: event.target.value }))} />
           </label>
-          <label className="label mb-0">Região
+          <label className="label mb-0">Bairro
             <select className="input mt-1.5" name="bairro" value={bairroId} onChange={event => setBairroId(event.target.value)}>
-              <option value="">Todas as regiões</option>
+              <option value="">Todos os bairros</option>
               {(data?.opcoes.bairros || []).map(bairro => <option key={bairro.id} value={bairro.id}>{bairro.nome}</option>)}
             </select>
           </label>
@@ -443,7 +448,7 @@ export default function Dashboard() {
           {[7, 30, 90].map(dias => <button key={dias} type="button" className="rounded-full border border-slate-300 px-3 py-1 hover:border-brand hover:text-brand dark:border-slate-600" onClick={() => aplicarPreset(dias)}>{dias} dias</button>)}
           <span className="ml-auto flex items-center gap-1.5" aria-live="polite">
             <i aria-hidden="true" className={`fa-solid ${carregando ? 'fa-circle-notch fa-spin' : 'fa-clock'}`} />
-            {data ? `Atualizado em ${new Date(data.atualizadoEm).toLocaleString('pt-BR')}` : carregando ? 'Atualizando dados…' : 'Dados indisponíveis'}
+            {carregando ? 'Atualizando dados…' : data ? `Última atualização: ${new Date(data.atualizadoEm).toLocaleString('pt-BR')}` : 'Dados indisponíveis'}
             {data && <button type="button" className="ml-1 font-semibold text-brand hover:underline" aria-label="Atualizar dados do dashboard" onClick={() => setAtualizacao(value => value + 1)}>Atualizar</button>}
           </span>
         </div>
@@ -476,15 +481,20 @@ export default function Dashboard() {
           </section>
 
           <div className="mb-3 mt-8 flex flex-wrap items-end justify-between gap-2">
-            <div><h2 className="text-lg font-bold text-slate-900">Acompanhamento operacional</h2><p className="mt-1 text-xs text-slate-500">Tendência, distribuição por tema e concentração regional.</p></div>
+            <div><h2 className="text-lg font-bold text-slate-900">Acompanhamento operacional</h2><p className="mt-1 text-xs text-slate-500">Tendência, distribuição por tema e concentração por bairro.</p></div>
             <p className="text-xs text-slate-500">Participantes no período: <strong className="text-slate-800 dark:text-slate-200">{numberFormat.format(data.indicadores.participantes)}</strong></p>
           </div>
           <div className="grid gap-4 lg:grid-cols-2">
             <TrendChart values={data.tendencia} inicio={periodoExibido.inicio} fim={periodoExibido.fim} />
             <BarChart title="Ocorrências por categoria" values={aplicarValores(data.porCategoria)} inicio={periodoExibido.inicio} fim={periodoExibido.fim} color="bg-indigo-600" />
             <BarChart title="Ocorrências por status" values={aplicarValores(data.porStatus)} inicio={periodoExibido.inicio} fim={periodoExibido.fim} color="bg-emerald-600" />
-            <BarChart title="Regiões com mais ocorrências" values={aplicarValores(data.porBairro)} inicio={periodoExibido.inicio} fim={periodoExibido.fim} color="bg-amber-500" />
+            <BarChart title="Ocorrências por bairro" values={aplicarValores(data.porBairro)} inicio={periodoExibido.inicio} fim={periodoExibido.fim} color="bg-amber-500" />
           </div>
+          {data.indicadores.total === 0 && (
+            <div role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+              Não há ocorrências no período e com os filtros selecionados.
+            </div>
+          )}
           <p className="mt-4 text-right text-xs text-slate-500">Os indicadores e gráficos consideram exclusivamente registros não excluídos dentro do período e filtros selecionados.</p>
         </>
       )}
