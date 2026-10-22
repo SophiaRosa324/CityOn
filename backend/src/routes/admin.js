@@ -5,6 +5,7 @@ const admin  = require('../middlewares/admin');
 
 router.use(auth, admin);
 
+router.get('/dashboard',                      ctrl.dashboard);
 router.get('/stats',                          ctrl.stats);
 router.get('/graficos',                       ctrl.graficos);
 

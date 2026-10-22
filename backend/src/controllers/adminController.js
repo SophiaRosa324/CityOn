@@ -114,6 +114,119 @@ exports.graficos = async (req, res) => {
   }
 };
 
+// GET /api/admin/dashboard
+exports.dashboard = async (req, res) => {
+  try {
+    const hoje = new Date().toISOString().slice(0, 10);
+    const dataInicialPadrao = new Date(Date.now() - 29 * 24 * 60 * 60 * 1000)
+      .toISOString().slice(0, 10);
+    const inicio = req.query.inicio || dataInicialPadrao;
+    const fim = req.query.fim || hoje;
+    const validarData = (valor) => {
+      if (typeof valor !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(valor)) return false;
+      const data = new Date(`${valor}T00:00:00.000Z`);
+      return !Number.isNaN(data.getTime()) && data.toISOString().slice(0, 10) === valor;
+    };
+
+    if (!validarData(inicio) || !validarData(fim) || inicio > fim) {
+      return res.status(400).json({ erro: 'Informe um período válido no formato AAAA-MM-DD.' });
+    }
+
+    const filtros = { inicio, fimExclusive: new Date(
+      new Date(`${fim}T00:00:00.000Z`).getTime() + 24 * 60 * 60 * 1000
+    ).toISOString() };
+    let where = 'o.deletado_em IS NULL AND o.criado_em >= :inicio AND o.criado_em < :fimExclusive';
+
+    const validarId = (valor) => {
+      if (valor === undefined || valor === '') return null;
+      if (!/^\d+$/.test(String(valor)) || Number(valor) < 1) return false;
+      return Number(valor);
+    };
+    const bairroId = validarId(req.query.bairro_id);
+    const categoriaId = validarId(req.query.categoria_id);
+    if (bairroId === false || categoriaId === false) {
+      return res.status(400).json({ erro: 'Região ou categoria inválida.' });
+    }
+    if (bairroId !== null) {
+      where += ' AND o.bairro_id = :bairroId';
+      filtros.bairroId = bairroId;
+    }
+    if (categoriaId !== null) {
+      where += ' AND o.categoria_id = :categoriaId';
+      filtros.categoriaId = categoriaId;
+    }
+
+    const [indicadores] = await sequelize.query(
+      `SELECT COUNT(*)::int AS total,
+              COUNT(*) FILTER (WHERE o.status_id = 1)::int AS pendentes,
+              COUNT(*) FILTER (WHERE o.status_id = 2)::int AS urgentes,
+              COUNT(*) FILTER (WHERE o.status_id = 3)::int AS em_analise,
+              COUNT(*) FILTER (WHERE o.status_id = 4)::int AS resolvidos,
+              COUNT(DISTINCT o.usuario_id)::int AS participantes
+       FROM "Ocorrencias" o WHERE ${where}`,
+      { type: QueryTypes.SELECT, replacements: filtros }
+    );
+
+    const [porStatus, porCategoria, porBairro, tendencia, categorias, bairros] = await Promise.all([
+      sequelize.query(
+        `SELECT s.nome, s.cor, COUNT(o.id)::int AS total
+         FROM "Status" s LEFT JOIN "Ocorrencias" o
+           ON o.status_id = s.id AND ${where}
+         GROUP BY s.id ORDER BY s.id`,
+        { type: QueryTypes.SELECT, replacements: filtros }
+      ),
+      sequelize.query(
+        `SELECT c.id, c.nome, COUNT(o.id)::int AS total
+         FROM "Categorias" c LEFT JOIN "Ocorrencias" o
+           ON o.categoria_id = c.id AND ${where}
+         GROUP BY c.id ORDER BY total DESC, c.nome`,
+        { type: QueryTypes.SELECT, replacements: filtros }
+      ),
+      sequelize.query(
+        `SELECT COALESCE(b.id, 0)::int AS id, COALESCE(b.nome, 'Sem região') AS nome,
+                COUNT(o.id)::int AS total
+         FROM "Ocorrencias" o LEFT JOIN "Bairros" b ON b.id = o.bairro_id
+         WHERE ${where}
+         GROUP BY b.id, b.nome ORDER BY total DESC, nome LIMIT 8`,
+        { type: QueryTypes.SELECT, replacements: filtros }
+      ),
+      sequelize.query(
+        `SELECT TO_CHAR(d.dia::date, 'YYYY-MM-DD') AS data, COUNT(o.id)::int AS total
+         FROM generate_series(CAST(:inicio AS date), CAST(:fim AS date), INTERVAL '1 day') AS d(dia)
+         LEFT JOIN "Ocorrencias" o ON o.criado_em::date = d.dia::date AND ${where}
+         GROUP BY d.dia ORDER BY d.dia`,
+        { type: QueryTypes.SELECT, replacements: filtros }
+      ),
+      Categoria.findAll({ attributes: ['id', 'nome'], order: [['nome', 'ASC']] }),
+      Bairro.findAll({ attributes: ['id', 'nome'], order: [['nome', 'ASC']] }),
+    ]);
+
+    const nomeBairro = bairroId === null ? null : bairros.find(b => b.id === bairroId)?.nome || null;
+    const nomeCategoria = categoriaId === null ? null : categorias.find(c => c.id === categoriaId)?.nome || null;
+    if ((bairroId !== null && !nomeBairro) || (categoriaId !== null && !nomeCategoria)) {
+      return res.status(400).json({ erro: 'Região ou categoria não encontrada.' });
+    }
+
+    const total = indicadores.total;
+    res.json({
+      atualizadoEm: new Date().toISOString(),
+      periodo: { inicio, fim },
+      filtros: { bairroId, bairro: nomeBairro, categoriaId, categoria: nomeCategoria },
+      indicadores: {
+        ...indicadores,
+        taxaResolucao: total ? Math.round((indicadores.resolvidos / total) * 1000) / 10 : 0,
+      },
+      porStatus,
+      porCategoria,
+      porBairro,
+      tendencia,
+      opcoes: { categorias, bairros },
+    });
+  } catch (err) {
+    responderErroInterno(res, err);
+  }
+};
+
 // GET /api/admin/ocorrencias
 exports.listar = async (req, res) => {
   try {

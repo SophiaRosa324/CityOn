@@ -43,7 +43,9 @@ export default function App() {
                 <Route path="/esqueci-senha"     element={<EsqueciSenha />} />
                 <Route path="/redefinir-senha"   element={<RedefinirSenha />} />
                 <Route path="/mapa"              element={<Mapa />} />
-                <Route path="/dashboard"         element={<Dashboard />} />
+                <Route path="/dashboard"         element={
+                  <ProtectedRoute adminOnly><Dashboard /></ProtectedRoute>
+                } />
                 <Route path="/ocorrencia/:id"    element={<OcorrenciaDetalhe />} />
 
                 {/* Requer login */}
