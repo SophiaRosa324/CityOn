@@ -295,6 +295,9 @@ function normalizarDashboardData(raw) {
       sem_bairro: null,
       sem_categoria: null,
       sem_atualizacao_registrada: null,
+      abertas_total: null,
+      sem_atualizacao_30_dias: null,
+      regraAtualizacaoDias: 30,
       ...(data.qualidade || {}),
     },
     comparativo: {
@@ -414,8 +417,9 @@ export default function Dashboard() {
           writeMetric('Sem bairro', `${data.qualidade.sem_bairro} (${percentage(data.qualidade.sem_bairro, data.qualidade.total)})`);
           writeMetric('Sem categoria', `${data.qualidade.sem_categoria} (${percentage(data.qualidade.sem_categoria, data.qualidade.total)})`);
           writeMetric('Sem atualização registrada', `${data.qualidade.sem_atualizacao_registrada} (${percentage(data.qualidade.sem_atualizacao_registrada, data.qualidade.total)})`);
+          writeMetric('Abertas sem atualização >30 dias', `${data.qualidade.sem_atualizacao_30_dias} (${percentage(data.qualidade.sem_atualizacao_30_dias, data.qualidade.abertas_total)})`);
           pdf.setFontSize(9);
-          pdf.text('Atualização recente: indisponível — não existe regra oficial de recência.', 15, y + 4);
+          pdf.text('Considera somente ocorrências não resolvidas; usa a última atualização ou, se ausente, a data de registro.', 15, y + 4);
         }
         for (const chart of charts) {
           pdf.addPage();
@@ -473,7 +477,7 @@ export default function Dashboard() {
             ['Sem bairro', data.qualidade.sem_bairro, percentage(data.qualidade.sem_bairro, data.qualidade.total)],
             ['Sem categoria', data.qualidade.sem_categoria, percentage(data.qualidade.sem_categoria, data.qualidade.total)],
             ['Sem atualização registrada', data.qualidade.sem_atualizacao_registrada, percentage(data.qualidade.sem_atualizacao_registrada, data.qualidade.total)],
-            ['Atualização recente', 'Indisponível', 'Não existe regra oficial de recência.'],
+            ['Abertas sem atualização há mais de 30 dias', data.qualidade.sem_atualizacao_30_dias, `${percentage(data.qualidade.sem_atualizacao_30_dias, data.qualidade.abertas_total)} das ocorrências não resolvidas; critério: última atualização ou data de registro há mais de 30 dias.`],
           ]);
         }
         sheet.getRow(1).font = { bold: true, size: 16, color: { argb: 'FF173B80' } };
@@ -581,11 +585,10 @@ export default function Dashboard() {
             <p className="text-xs text-slate-500">Período anterior equivalente: {formatDate(data.comparativo.periodoAnterior.inicio)} – {formatDate(data.comparativo.periodoAnterior.fim)}.</p>
           </section>}
           {tab === 'qualidade' && <section className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-3"><Metric label="Sem bairro" value={`${formatNumber(data.qualidade.sem_bairro)} (${percentage(data.qualidade.sem_bairro, total)})`} icon="fa-location-dot" color="amber" /><Metric label="Sem categoria" value={`${formatNumber(data.qualidade.sem_categoria)} (${percentage(data.qualidade.sem_categoria, total)})`} icon="fa-tags" color="amber" /><Metric label="Sem atualização registrada" value={`${formatNumber(data.qualidade.sem_atualizacao_registrada)} (${percentage(data.qualidade.sem_atualizacao_registrada, total)})`} icon="fa-rotate" color="slate" /></div>
-            <Panel title="Atualização recente" description="Não há uma regra oficial de recência ou prazo no modelo atual."><div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">Indicador indisponível. Para habilitá-lo, é necessário definir oficialmente o intervalo que caracteriza uma atualização como recente.</div></Panel>
-            <Panel title="Critério dos indicadores"><p className="text-sm text-slate-600 dark:text-slate-300">Os percentuais usam o total de ocorrências não excluídas no período e com os filtros selecionados. A categoria é obrigatória no cadastro atual; registros sem categoria são contabilizados caso existam dados legados.</p></Panel>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Metric label="Sem bairro" value={`${formatNumber(data.qualidade.sem_bairro)} (${percentage(data.qualidade.sem_bairro, data.qualidade.total)})`} icon="fa-location-dot" color="amber" /><Metric label="Sem categoria" value={`${formatNumber(data.qualidade.sem_categoria)} (${percentage(data.qualidade.sem_categoria, data.qualidade.total)})`} icon="fa-tags" color="amber" /><Metric label="Sem atualização registrada" value={`${formatNumber(data.qualidade.sem_atualizacao_registrada)} (${percentage(data.qualidade.sem_atualizacao_registrada, data.qualidade.total)})`} icon="fa-rotate" color="slate" /><Metric label="Abertas sem atualização há mais de 30 dias" value={`${formatNumber(data.qualidade.sem_atualizacao_30_dias)} (${percentage(data.qualidade.sem_atualizacao_30_dias, data.qualidade.abertas_total)})`} detail={`Base: ${formatNumber(data.qualidade.abertas_total)} ocorrências não resolvidas`} icon="fa-clock-rotate-left" color="amber" /></div>
+            <Panel title="Critério dos indicadores" description="Atualização considerada recente: realizada nos últimos 30 dias."><p className="text-sm text-slate-600 dark:text-slate-300">O indicador de atualização conta ocorrências não resolvidas cuja última atualização ocorreu há mais de 30 dias. Se não houver data de atualização, usa a data de registro. O período de criação não limita esse indicador; os filtros de bairro e categoria são respeitados. Os outros indicadores consideram ocorrências não excluídas no período selecionado. A categoria é obrigatória no cadastro atual; registros sem categoria são contabilizados caso existam dados legados.</p></Panel>
           </section>}
-          {total === 0 && <p role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">Não há ocorrências no período e com os filtros selecionados.</p>}
+          {total === 0 && tab !== 'qualidade' && <p role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">Não há ocorrências no período e com os filtros selecionados.</p>}
         </>
       )}
     </div>

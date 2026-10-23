@@ -41,12 +41,14 @@ export default function LeafletMap({
   markers = [],
   onMapClick,
   onMarkerClick,
+  focusMarkerId,
   height = '100%',
 }) {  
   const containerRef = useRef(null);
   const mapRef       = useRef(null);
   const clickMarker  = useRef(null);
   const layerGroup   = useRef(null);
+  const markersById  = useRef(new Map());
 
   // Inicializa mapa uma única vez
   useEffect(() => {
@@ -93,6 +95,7 @@ export default function LeafletMap({
   useEffect(() => {
     if (!layerGroup.current) return;
     layerGroup.current.clearLayers();
+    markersById.current.clear();
 
     markers.forEach((marker) => {
       const { lat, lng, titulo, status_id } = marker;
@@ -131,8 +134,18 @@ export default function LeafletMap({
       if (onMarkerClick) {
         mapMarker.on('click', () => onMarkerClick(marker));
       }
+      markersById.current.set(String(marker.id), mapMarker);
     });
   }, [markers, onMarkerClick]);
+
+  // Ao escolher uma ocorrência na lista, aproxima e abre o marcador no mapa.
+  useEffect(() => {
+    if (focusMarkerId == null || !mapRef.current) return;
+    const mapMarker = markersById.current.get(String(focusMarkerId));
+    if (!mapMarker) return;
+    mapRef.current.flyTo(mapMarker.getLatLng(), 17, { duration: 0.6 });
+    mapMarker.openPopup();
+  }, [focusMarkerId, markers]);
 
   return (
     <div ref={containerRef} role="region" aria-label="Mapa de ocorrências. Use os controles de zoom ou consulte a lista acessível ao lado." style={{ height, width: '100%', zIndex: 0 }} className="relative isolate z-0" />

@@ -284,7 +284,7 @@ exports.dashboard = async (req, res) => {
       ),
     ]);
 
-    const [atendimento, qualidade, semSolucao, demanda, comparativo] = await Promise.all([
+    const [atendimento, qualidade, qualidadeAtualizacao, semSolucao, demanda, comparativo] = await Promise.all([
       sequelize.query(
         `WITH tempos AS (
            SELECT o.id, o.criado_em,
@@ -316,6 +316,16 @@ exports.dashboard = async (req, res) => {
            COUNT(*) FILTER (WHERE o.categoria_id IS NULL)::int AS sem_categoria,
            COUNT(*) FILTER (WHERE o.atualizado_em IS NULL)::int AS sem_atualizacao_registrada
          FROM "Ocorrencias" o WHERE ${where}`,
+        { type: QueryTypes.SELECT, replacements: filtros }
+      ),
+      sequelize.query(
+        `SELECT
+           COUNT(*) FILTER (WHERE o.status_id IS DISTINCT FROM 4)::int AS abertas_total,
+           COUNT(*) FILTER (
+             WHERE o.status_id IS DISTINCT FROM 4
+               AND COALESCE(o.atualizado_em, o.criado_em) < NOW() - INTERVAL '30 days'
+           )::int AS sem_atualizacao_30_dias
+         FROM "Ocorrencias" o WHERE ${whereAtributos}`,
         { type: QueryTypes.SELECT, replacements: filtros }
       ),
       sequelize.query(
@@ -410,10 +420,8 @@ exports.dashboard = async (req, res) => {
       atendimento: atendimento[0],
       qualidade: {
         ...qualidade[0],
-        semAtualizacaoRecente: {
-          disponivel: false,
-          motivo: 'Não há uma regra oficial de recência ou prazo para classificar uma atualização como recente.',
-        },
+        ...qualidadeAtualizacao[0],
+        regraAtualizacaoDias: 30,
       },
       semSolucao,
       demanda,

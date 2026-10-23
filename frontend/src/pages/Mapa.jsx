@@ -15,6 +15,7 @@ const TABS = [
 export default function Mapa() {
   const [tab,        setTab]       = useState('');
   const [selected,   setSelected]  = useState(null);
+  const [focusMarkerId, setFocusMarkerId] = useState(null);
   const [ocorrencias,setOcorrencias] = useState([]);
   const [loading,    setLoading]   = useState(true);
   const [listaExpandida, setListaExpandida] = useState(false);
@@ -97,6 +98,7 @@ export default function Mapa() {
           <LeafletMap
             markers={markers}
             onMarkerClick={handleMarkerClick}
+            focusMarkerId={focusMarkerId}
             height="100%"
           />
           {loading && (
@@ -153,8 +155,8 @@ export default function Mapa() {
               <div className="overflow-y-auto flex-1">
                 {ocorrencias.map(o => (
                   <article key={o.id} className="px-4 py-3 border-b border-slate-100 dark:border-slate-700">
-                    <button type="button" onClick={event => { itemSelecionadoRef.current = event.currentTarget; setSelected(o); }} aria-label={`Ver detalhes rápidos de ${o.titulo}`}
-                      className="w-full text-left rounded focus-visible:outline">
+                    <button type="button" onClick={event => { itemSelecionadoRef.current = event.currentTarget; setSelected(o); setFocusMarkerId(o.id); }} aria-label={`Centralizar no mapa e ver detalhes rápidos de ${o.titulo}`}
+                      className="w-full text-left rounded cursor-pointer focus-visible:outline">
                       <span className="block text-sm font-semibold text-slate-900 dark:text-white">{o.titulo}</span>
                     </button>
                     <p className="mt-1 text-xs text-slate-700 dark:text-slate-200">
