@@ -29,6 +29,10 @@ function formatDate(value) {
   return dateFormat.format(new Date(`${String(value).slice(0, 10)}T00:00:00.000Z`));
 }
 
+function formatAxisDate(value) {
+  return formatDate(value).replace(/\/\d{4}$/, '');
+}
+
 function formatNumber(value) {
   return value == null ? '—' : numberFormat.format(value);
 }
@@ -66,29 +70,65 @@ function saveBlob(blob, filename) {
 function chartSvg(title, values, valueKey = 'value', series = null) {
   const width = 1000;
   const height = 420;
-  const left = 240;
-  const right = 950;
-  const top = 60;
-  const rowHeight = values.length ? Math.min(35, 305 / values.length) : 35;
   const seriesList = series || [{ key: valueKey, color: '#2563eb', label: '' }];
+  const isTimeSeries = seriesList.length > 1 && values.some(item => item.data || item.label);
+  const left = isTimeSeries ? 70 : 260;
+  const right = 960;
+  const top = 100;
+  const bottom = 365;
   const max = Math.max(1, ...values.flatMap(item => seriesList.map(itemSeries => Number(item[itemSeries.key] || 0))));
-  const rows = values.map((item, index) => {
-    const y = top + index * rowHeight;
-    const label = String(item.label).replace(/[<>&'"]/g, '');
-    const bars = seriesList.map((itemSeries, seriesIndex) => {
-      const value = Number(item[itemSeries.key] || 0);
-      const barWidth = (value / max) * (right - left - 80);
-      const offset = seriesIndex * Math.max(9, rowHeight / seriesList.length);
-      return `<rect x="${left}" y="${y + 3 + offset}" width="${barWidth}" height="${Math.max(6, rowHeight / seriesList.length - 3)}" rx="3" fill="${itemSeries.color}"/>
-        <text x="${left + barWidth + 8}" y="${y + rowHeight * .68 + offset}" font-family="Arial" font-size="14" fill="#0f172a">${value}</text>`;
-    }).join('');
-    return `<text x="${left - 12}" y="${y + rowHeight * .68}" text-anchor="end" font-family="Arial" font-size="17" fill="#334155">${label}</text>${bars}`;
+  const ticks = 5;
+  const grid = Array.from({ length: ticks + 1 }, (_, index) => {
+    const label = Math.round((max * index) / ticks);
+    if (isTimeSeries) {
+      const y = bottom - ((bottom - top) * index) / ticks;
+      return `<line x1="${left}" y1="${y}" x2="${right}" y2="${y}" stroke="#29405f" stroke-dasharray="5 5"/>
+        <text x="${left - 12}" y="${y + 5}" text-anchor="end" font-family="Arial" font-size="15" fill="#cbd5e1">${label}</text>`;
+    }
+    const x = left + ((right - left) * index) / ticks;
+    return `<line x1="${x}" y1="${top}" x2="${x}" y2="${bottom}" stroke="#29405f" stroke-dasharray="5 5"/>
+      <text x="${x}" y="392" text-anchor="middle" font-family="Arial" font-size="14" fill="#cbd5e1">${label}</text>`;
   }).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
-    <rect width="100%" height="100%" fill="white"/>
-    <text x="30" y="38" font-family="Arial" font-size="26" font-weight="700" fill="#0f172a">${title}</text>
-    ${seriesList.filter(item => item.label).map((item, index) => `<rect x="${left + index * 180}" y="24" width="12" height="12" fill="${item.color}"/><text x="${left + 18 + index * 180}" y="35" font-family="Arial" font-size="14" fill="#334155">${item.label}</text>`).join('')}
-    ${rows || '<text x="500" y="220" text-anchor="middle" font-size="22" fill="#64748b">Sem dados</text>'}
+  const legend = seriesList.filter(item => item.label).map((item, index) =>
+    `<circle cx="${40 + index * 170}" cy="72" r="7" fill="${item.color}"/><text x="${55 + index * 170}" y="77" font-family="Arial" font-size="15" fill="#cbd5e1">${item.label}</text>`
+  ).join('');
+  let marks = '';
+  if (isTimeSeries) {
+    const slot = (right - left) / Math.max(values.length, 1);
+    const barWidth = Math.min(22, slot * .32);
+    marks = values.map((item, index) => {
+      const center = left + slot * (index + .5);
+      const bars = seriesList.map((itemSeries, seriesIndex) => {
+        const value = Number(item[itemSeries.key] || 0);
+        const barHeight = (value / max) * (bottom - top);
+        const x = center + (seriesIndex - (seriesList.length - 1) / 2) * (barWidth + 2) - barWidth / 2;
+        return `<rect x="${x}" y="${bottom - barHeight}" width="${barWidth}" height="${barHeight}" rx="3" fill="${itemSeries.color}"/>`;
+      }).join('');
+      const step = Math.max(1, Math.ceil(values.length / 7));
+      const label = index % step === 0 || index === values.length - 1
+        ? `<text x="${center}" y="392" text-anchor="middle" font-family="Arial" font-size="13" fill="#cbd5e1">${String(item.label || '').replace(/\/\d{4}$/, '').replace(/[<>&'\"]/g, '')}</text>` : '';
+      return `${bars}${label}`;
+    }).join('');
+  } else {
+    const rowHeight = values.length ? Math.min(38, (bottom - top) / values.length) : 38;
+    marks = values.map((item, index) => {
+      const y = top + index * rowHeight;
+      const label = String(item.label || '').replace(/[<>&'\"]/g, '');
+      const bars = seriesList.map((itemSeries, seriesIndex) => {
+        const value = Number(item[itemSeries.key] || 0);
+        const barWidth = (value / max) * (right - left - 65);
+        const barHeight = Math.max(7, rowHeight / seriesList.length - 4);
+        const offset = seriesIndex * rowHeight / seriesList.length;
+        return `<rect x="${left}" y="${y + offset + 2}" width="${barWidth}" height="${barHeight}" rx="4" fill="${itemSeries.color}"/>
+          <text x="${Math.min(right - 4, left + barWidth + 9)}" y="${y + offset + barHeight + 1}" font-family="Arial" font-size="14" fill="#f1f5f9">${value}</text>`;
+      }).join('');
+      return `<text x="${left - 12}" y="${y + rowHeight * .68}" text-anchor="end" font-family="Arial" font-size="15" fill="#cbd5e1">${label.length > 25 ? `${label.slice(0, 24)}…` : label}</text>${bars}`;
+    }).join('');
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+    <rect width="100%" height="100%" rx="18" fill="#0b172b"/><text x="30" y="42" font-family="Arial" font-size="25" font-weight="700" fill="#f8fafc">${title}</text>
+    ${legend}${grid}<line x1="${left}" y1="${top}" x2="${left}" y2="${bottom}" stroke="#526987"/><line x1="${left}" y1="${bottom}" x2="${right}" y2="${bottom}" stroke="#526987"/>
+    ${marks || '<text x="500" y="240" text-anchor="middle" font-family="Arial" font-size="20" fill="#cbd5e1">Sem dados para este período</text>'}
   </svg>`;
 }
 
@@ -133,54 +173,77 @@ function Metric({ label, value, detail, icon, color = 'blue' }) {
 
 function Panel({ title, description, children }) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-      <h2 className="text-base font-bold text-slate-900 dark:text-white">{title}</h2>
-      {description && <p className="mt-1 text-xs text-slate-500">{description}</p>}
+    <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:p-6">
+      <h2 className="text-lg font-bold text-slate-900 dark:text-white sm:text-xl">{title}</h2>
+      {description && <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{description}</p>}
       <div className="mt-4">{children}</div>
     </section>
   );
 }
 
 function BarList({ items, empty = 'Sem dados para os filtros selecionados.' }) {
-  const max = Math.max(1, ...items.map(item => Number(item.value || 0)));
   if (!items.length) return <p className="py-8 text-center text-sm text-slate-500">{empty}</p>;
+  const max = Math.max(1, ...items.map(item => Number(item.value || 0)));
+  const ticks = Math.min(5, max);
   return (
-    <ul className="space-y-3">
-      {items.map(item => (
-        <li key={item.label}>
-          <div className="mb-1 flex justify-between gap-3 text-sm">
-            <span className="truncate text-slate-700 dark:text-slate-200">{item.label}</span>
-            <strong className="text-slate-900 dark:text-white">{formatNumber(item.value)}</strong>
-          </div>
-          <div className="h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
-            <div className="h-full rounded-full bg-blue-600" style={{ width: `${item.value ? Math.max(2, item.value / max * 100) : 0}%` }} />
-          </div>
-        </li>
-      ))}
-    </ul>
+    <div role="img" aria-label="Gráfico de barras horizontais">
+      <ul className="space-y-2">
+        {items.map(item => {
+          const value = Number(item.value || 0);
+          const barWidth = value ? (value / max) * 84 : 0;
+          return <li key={item.label} className="grid grid-cols-[minmax(90px,30%)_1fr] items-center gap-3 text-sm">
+            <span className="truncate text-right text-slate-600 dark:text-slate-300" title={item.label}>{item.label}</span>
+            <div className="relative h-8 border-l border-slate-300 dark:border-slate-600">
+              {Array.from({ length: ticks + 1 }, (_, index) => <span key={index} className={`pointer-events-none absolute inset-y-0 border-l border-dashed border-slate-200 dark:border-slate-700 ${index ? '' : 'hidden'}`} style={{ left: `${(index / ticks) * 84}%` }} />)}
+              {value > 0 && <div className="absolute left-0 top-1/2 h-5 -translate-y-1/2 rounded-r bg-blue-600" style={{ width: `${barWidth}%` }} />}
+              <strong className="absolute top-1/2 -translate-y-1/2 text-slate-800 dark:text-slate-100" style={{ left: `${Math.min(90, barWidth + 1)}%` }}>{formatNumber(value)}</strong>
+            </div>
+          </li>;
+        })}
+      </ul>
+      <div className="mt-1 grid grid-cols-[minmax(90px,30%)_1fr] gap-3 text-[11px] text-slate-500"><span /><div className="relative h-5 border-t border-slate-300 dark:border-slate-600">{Array.from({ length: ticks + 1 }, (_, index) => <span key={index} className="absolute top-1 -translate-x-1/2" style={{ left: `${(index / ticks) * 84}%` }}>{formatNumber(Math.round((max * index) / ticks))}</span>)}</div></div>
+    </div>
   );
 }
 
 function Trend({ items }) {
   const max = Math.max(1, ...items.flatMap(item => [Number(item.registradas || 0), Number(item.resolvidas || 0)]));
   const labelStep = Math.max(1, Math.ceil(items.length / 7));
+  const ticks = Math.min(5, max);
+  const height = 250;
+  const top = 12;
+  const bottom = 205;
+  const chartLeft = 44;
+  const chartRight = 990;
+  const slot = (chartRight - chartLeft) / Math.max(items.length, 1);
+  const barWidth = Math.min(24, slot * .32);
   return (
     <div>
-      <div className="mb-3 flex flex-wrap gap-4 text-xs text-slate-600 dark:text-slate-300" aria-label="Legenda do gráfico">
-        <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-blue-600" />Registradas</span>
-        <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-emerald-500" />Resolvidas</span>
+      <div className="mb-3 flex flex-wrap gap-5 text-sm text-slate-600 dark:text-slate-300" aria-label="Legenda do gráfico">
+        <span className="flex items-center gap-2"><i className="inline-block h-3 w-3 rounded-full bg-blue-600" />Registradas</span>
+        <span className="flex items-center gap-2"><i className="inline-block h-3 w-3 rounded-full bg-emerald-500" />Resolvidas</span>
       </div>
-      <div className="grid h-48 items-end gap-1 border-b border-l border-slate-200 px-2 dark:border-slate-700" style={{ gridTemplateColumns: `repeat(${Math.max(items.length, 1)}, minmax(0, 1fr))` }}>
-        {items.map(item => {
+      {items.length ? <svg viewBox={`0 0 1000 ${height}`} className="h-[250px] w-full" role="img" aria-label="Gráfico de colunas agrupadas: ocorrências registradas e resolvidas">
+        <text transform="translate(14 130) rotate(-90)" textAnchor="middle" className="fill-slate-500 dark:fill-slate-400" fontSize="12">Quantidade</text>
+        {Array.from({ length: ticks + 1 }, (_, index) => {
+          const y = bottom - ((bottom - top) * index) / ticks;
+          return <g key={index}><line x1={chartLeft} y1={y} x2={chartRight} y2={y} className="stroke-slate-200 dark:stroke-slate-700" strokeWidth="1" strokeDasharray="4 5" /><text x={chartLeft - 10} y={y + 4} textAnchor="end" className="fill-slate-500 dark:fill-slate-400" fontSize="12">{Math.round((max * index) / ticks)}</text></g>;
+        })}
+        <line x1={chartLeft} y1={bottom} x2={chartRight} y2={bottom} className="stroke-slate-400 dark:stroke-slate-600" />
+        {items.map((item, index) => {
           const registradas = Number(item.registradas || 0);
           const resolvidas = Number(item.resolvidas || 0);
-          return <div key={item.data} className="group flex h-full min-w-0 items-end justify-center gap-px" title={`${formatDate(item.data)}: ${registradas} registradas, ${resolvidas} resolvidas`}>
-            <div className="w-1/2 max-w-5 rounded-t bg-blue-600" style={{ height: `${registradas ? Math.max(3, registradas / max * 100) : 0}%` }} />
-            <div className="w-1/2 max-w-5 rounded-t bg-emerald-500" style={{ height: `${resolvidas ? Math.max(3, resolvidas / max * 100) : 0}%` }} />
-          </div>;
+          const center = chartLeft + slot * (index + .5);
+          const hRegistradas = (registradas / max) * (bottom - top);
+          const hResolvidas = (resolvidas / max) * (bottom - top);
+          return <g key={item.data}>
+            <title>{`${formatDate(item.data)}: ${registradas} registradas, ${resolvidas} resolvidas`}</title>
+            {registradas > 0 && <rect x={center - barWidth - 1} y={bottom - hRegistradas} width={barWidth} height={hRegistradas} rx="4" className="fill-blue-600" />}
+            {resolvidas > 0 && <rect x={center + 1} y={bottom - hResolvidas} width={barWidth} height={hResolvidas} rx="4" className="fill-emerald-500" />}
+            {(index % labelStep === 0 || index === items.length - 1) && <text x={center} y={bottom + 23} textAnchor="middle" className="fill-slate-500 dark:fill-slate-400" fontSize="12">{formatAxisDate(item.data)}</text>}
+          </g>;
         })}
-      </div>
-      {items.length > 0 && <div className="mt-2 grid text-xs text-slate-500" style={{ gridTemplateColumns: `repeat(${Math.max(items.length, 1)}, minmax(0, 1fr))` }}>{items.map((item, index) => <span key={item.data} className={index % labelStep === 0 || index === items.length - 1 ? 'truncate text-center' : 'invisible'}>{formatDate(item.data)}</span>)}</div>}
+      </svg> : <p className="py-12 text-center text-sm text-slate-500">Sem dados para os filtros selecionados.</p>}
     </div>
   );
 }
@@ -497,8 +560,8 @@ export default function Dashboard() {
               <Metric label="Resolvidas" value={formatNumber(data.indicadores.resolvidos)} icon="fa-circle-check" color="emerald" />
               <Metric label="Taxa de resolução" value={formatPercent(data.indicadores.taxaResolucao)} icon="fa-chart-pie" color="emerald" />
             </div>
-            <Panel title="Evolução de registros e resoluções" description={`Período agrupado por ${data.granularidade}; os intervalos sem ocorrências permanecem na série.`}><Trend items={data.demanda} /></Panel>
-            <div className="grid gap-4 lg:grid-cols-2"><Panel title="Bairros com maior volume"><BarList items={chartItems(data, 'porBairro')} /></Panel><Panel title="Categorias com maior volume"><BarList items={chartItems(data, 'porCategoria')} /></Panel></div>
+            <Panel title="Registros e resoluções ao longo do tempo" description={`Ocorrências registradas e concluídas por ${data.granularidade}.`}><Trend items={data.demanda} /></Panel>
+            <div className="grid gap-4 lg:grid-cols-2"><Panel title="Ocorrências por bairro" description="Total por localidade"><BarList items={chartItems(data, 'porBairro')} /></Panel><Panel title="Ocorrências por categoria" description="Distribuição das ocorrências"><BarList items={chartItems(data, 'porCategoria')} /></Panel></div>
           </section>}
           {tab === 'atendimento' && <section className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -508,13 +571,13 @@ export default function Dashboard() {
               <Metric label="Mediana até resolução" value={formatDays(data.atendimento.mediana_resolucao_dias)} icon="fa-chart-line" color="emerald" />
               <Metric label="Sem solução" value={formatNumber(data.semSolucao.length)} icon="fa-list-check" color="amber" />
             </div>
-            <div className="grid gap-4 lg:grid-cols-2"><Panel title="Distribuição atual por status"><BarList items={statusItems(data)} /></Panel><Panel title="Ocorrências sem solução" description="Status atual e tempo desde o registro. Não representa classificação de atraso."><div className="max-h-80 overflow-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b text-xs text-slate-500"><th className="p-2">Ocorrência</th><th className="p-2">Status</th><th className="p-2">Desde o registro</th></tr></thead><tbody>{data.semSolucao.map(item => <tr key={item.id} className="border-b border-slate-100 dark:border-slate-800"><td className="p-2 text-slate-700 dark:text-slate-200">{item.titulo}</td><td className="p-2">{item.status}</td><td className="p-2">{formatDays(item.dias_desde_registro)}</td></tr>)}</tbody></table>{!data.semSolucao.length && <p className="py-8 text-center text-sm text-slate-500">Nenhuma ocorrência sem solução no período.</p>}</div></Panel></div>
+            <div className="grid gap-4 lg:grid-cols-2"><Panel title="Distribuição atual por status" description="Quantidade de ocorrências em cada status"><BarList items={statusItems(data)} /></Panel><Panel title="Ocorrências sem solução" description="Status atual e tempo desde o registro. Não representa classificação de atraso."><div className="max-h-80 overflow-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b text-xs text-slate-500"><th className="p-2">Ocorrência</th><th className="p-2">Status</th><th className="p-2">Desde o registro</th></tr></thead><tbody>{data.semSolucao.map(item => <tr key={item.id} className="border-b border-slate-100 dark:border-slate-800"><td className="p-2 text-slate-700 dark:text-slate-200">{item.titulo}</td><td className="p-2">{item.status}</td><td className="p-2">{formatDays(item.dias_desde_registro)}</td></tr>)}</tbody></table>{!data.semSolucao.length && <p className="py-8 text-center text-sm text-slate-500">Nenhuma ocorrência sem solução no período.</p>}</div></Panel></div>
             <p className="text-xs text-slate-500">Os tempos usam o histórico disponível: primeiro status diferente de Pendente e primeiro status Resolvido. Sem histórico suficiente, o valor permanece indisponível.</p>
           </section>}
           {tab === 'demanda' && <section className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><Metric label="Registradas no período" value={formatNumber(data.indicadores.total)} icon="fa-inbox" /><Metric label="Resolvidas no período" value={formatNumber(data.demanda.reduce((sum, item) => sum + Number(item.resolvidas || 0), 0))} icon="fa-circle-check" color="emerald" /><Metric label="Registradas no período anterior" value={formatNumber(data.comparativo.total_anterior)} icon="fa-clock-rotate-left" color="slate" /><Metric label="Resolvidas no período anterior" value={formatNumber(data.comparativo.resolvidas_anterior)} icon="fa-clock-rotate-left" color="slate" /></div>
-            <Panel title="Evolução de registros e resoluções" description={`Registros usam criado_em; resoluções são eventos Resolvido no histórico. Agrupamento: ${data.granularidade}.`}><Trend items={data.demanda} /></Panel>
-            <div className="grid gap-4 lg:grid-cols-2"><Panel title="Por categoria"><BarList items={chartItems(data, 'porCategoria')} /></Panel><Panel title="Por bairro"><BarList items={chartItems(data, 'porBairro')} /></Panel></div>
+            <Panel title="Registros e resoluções ao longo do tempo" description={`Registros usam criado_em; resoluções são eventos Resolvido no histórico. Agrupamento por ${data.granularidade}.`}><Trend items={data.demanda} /></Panel>
+            <div className="grid gap-4 lg:grid-cols-2"><Panel title="Ocorrências por categoria" description="Distribuição das ocorrências"><BarList items={chartItems(data, 'porCategoria')} /></Panel><Panel title="Ocorrências por bairro" description="Total por localidade"><BarList items={chartItems(data, 'porBairro')} /></Panel></div>
             <p className="text-xs text-slate-500">Período anterior equivalente: {formatDate(data.comparativo.periodoAnterior.inicio)} – {formatDate(data.comparativo.periodoAnterior.fim)}.</p>
           </section>}
           {tab === 'qualidade' && <section className="space-y-4">
