@@ -19,6 +19,7 @@ import NotFound          from './pages/NotFound';
 const Registrar = lazy(() => import('./pages/Registrar'));
 const Mapa = lazy(() => import('./pages/Mapa'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
+const PublicDashboard = lazy(() => import('./pages/PublicDashboard'));
 const Admin = lazy(() => import('./pages/Admin'));
 const OcorrenciaDetalhe = lazy(() => import('./pages/OcorrenciaDetalhe'));
 
@@ -46,6 +47,7 @@ export default function App() {
                 <Route path="/dashboard"         element={
                   <ProtectedRoute adminOnly><Dashboard /></ProtectedRoute>
                 } />
+                <Route path="/transparencia"     element={<PublicDashboard />} />
                 <Route path="/ocorrencia/:id"    element={<OcorrenciaDetalhe />} />
 
                 {/* Requer login */}

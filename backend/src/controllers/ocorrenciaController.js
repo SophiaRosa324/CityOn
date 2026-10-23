@@ -372,6 +372,132 @@ exports.statsPublicas = async (_req, res) => {
   }
 };
 
+// ── GET /api/ocorrencias/dashboard-publico — dados agregados públicos ──
+exports.dashboardPublico = async (_req, res) => {
+  try {
+    const timeZone = 'America/Sao_Paulo';
+    res.set('Cache-Control', 'public, max-age=300');
+
+    const [evolucao, categorias, bairros, comparacao] = await Promise.all([
+      sequelize.query(
+        `WITH agora AS (
+           SELECT NOW() AT TIME ZONE '${timeZone}' AS instante
+         ), meses AS (
+           SELECT generate_series(
+             date_trunc('month', instante) - INTERVAL '11 months',
+             date_trunc('month', instante),
+             INTERVAL '1 month'
+           ) AS mes
+           FROM agora
+         ), registradas AS (
+           SELECT date_trunc('month', o.criado_em AT TIME ZONE '${timeZone}') AS mes,
+                  COUNT(*)::int AS total
+           FROM "Ocorrencias" o CROSS JOIN agora
+           WHERE o.deletado_em IS NULL
+             AND (o.criado_em AT TIME ZONE '${timeZone}') >= date_trunc('month', agora.instante) - INTERVAL '11 months'
+             AND (o.criado_em AT TIME ZONE '${timeZone}') < agora.instante
+           GROUP BY 1
+         ), resolvidas AS (
+           SELECT date_trunc('month', h.criado_em AT TIME ZONE '${timeZone}') AS mes,
+                  COUNT(DISTINCT h.ocorrencia_id)::int AS total
+           FROM "HistoricoStatus" h
+           JOIN "Ocorrencias" o ON o.id = h.ocorrencia_id
+           CROSS JOIN agora
+           WHERE h.status_id = 4 AND o.deletado_em IS NULL
+             AND (h.criado_em AT TIME ZONE '${timeZone}') >= date_trunc('month', agora.instante) - INTERVAL '11 months'
+             AND (h.criado_em AT TIME ZONE '${timeZone}') < agora.instante
+           GROUP BY 1
+         )
+         SELECT TO_CHAR(meses.mes, 'YYYY-MM-01') AS mes,
+                COALESCE(registradas.total, 0)::int AS registradas,
+                COALESCE(resolvidas.total, 0)::int AS resolvidas
+         FROM meses
+         LEFT JOIN registradas ON registradas.mes = meses.mes
+         LEFT JOIN resolvidas ON resolvidas.mes = meses.mes
+         ORDER BY meses.mes`,
+        { type: QueryTypes.SELECT }
+      ),
+      sequelize.query(
+        `SELECT c.nome, COUNT(o.id)::int AS total
+         FROM "Categorias" c
+         JOIN "Ocorrencias" o ON o.categoria_id = c.id
+         WHERE o.deletado_em IS NULL
+           AND (o.criado_em AT TIME ZONE '${timeZone}') >= date_trunc('month', NOW() AT TIME ZONE '${timeZone}') - INTERVAL '11 months'
+           AND (o.criado_em AT TIME ZONE '${timeZone}') < NOW() AT TIME ZONE '${timeZone}'
+         GROUP BY c.id, c.nome
+         ORDER BY total DESC, c.nome ASC`,
+        { type: QueryTypes.SELECT }
+      ),
+      sequelize.query(
+        `WITH por_bairro AS (
+           SELECT COALESCE(NULLIF(MIN(BTRIM(b.nome)), ''), 'Não informado') AS nome,
+                  COUNT(o.id)::int AS total
+           FROM "Ocorrencias" o
+           LEFT JOIN "Bairros" b ON b.id = o.bairro_id
+           WHERE o.deletado_em IS NULL
+             AND (o.criado_em AT TIME ZONE '${timeZone}') >= date_trunc('month', NOW() AT TIME ZONE '${timeZone}') - INTERVAL '11 months'
+             AND (o.criado_em AT TIME ZONE '${timeZone}') < NOW() AT TIME ZONE '${timeZone}'
+           GROUP BY LOWER(NULLIF(BTRIM(b.nome), ''))
+         )
+         SELECT CASE
+                  WHEN nome = 'Não informado' THEN 'Não informado'
+                  WHEN total < 5 THEN 'Outros bairros'
+                  ELSE nome
+                END AS nome,
+                SUM(total)::int AS total
+         FROM por_bairro
+         GROUP BY 1
+         ORDER BY total DESC, nome ASC`,
+        { type: QueryTypes.SELECT }
+      ),
+      sequelize.query(
+        `WITH limites AS (
+           SELECT NOW() AT TIME ZONE '${timeZone}' AS fim,
+                  date_trunc('month', NOW() AT TIME ZONE '${timeZone}') - INTERVAL '11 months' AS inicio
+         )
+         SELECT
+           (SELECT COUNT(*)::int FROM "Ocorrencias" o, limites l
+            WHERE o.deletado_em IS NULL
+              AND (o.criado_em AT TIME ZONE '${timeZone}') >= l.inicio
+              AND (o.criado_em AT TIME ZONE '${timeZone}') < l.fim) AS registradas_atual,
+           (SELECT COUNT(*)::int FROM "Ocorrencias" o, limites l
+            WHERE o.deletado_em IS NULL
+              AND (o.criado_em AT TIME ZONE '${timeZone}') >= l.inicio - INTERVAL '12 months'
+              AND (o.criado_em AT TIME ZONE '${timeZone}') < l.fim - INTERVAL '12 months') AS registradas_anterior,
+           (SELECT COUNT(DISTINCT h.ocorrencia_id)::int
+            FROM "HistoricoStatus" h JOIN "Ocorrencias" o ON o.id = h.ocorrencia_id, limites l
+            WHERE h.status_id = 4 AND o.deletado_em IS NULL
+              AND (h.criado_em AT TIME ZONE '${timeZone}') >= l.inicio
+              AND (h.criado_em AT TIME ZONE '${timeZone}') < l.fim) AS resolvidas_atual,
+           (SELECT COUNT(DISTINCT h.ocorrencia_id)::int
+            FROM "HistoricoStatus" h JOIN "Ocorrencias" o ON o.id = h.ocorrencia_id, limites l
+            WHERE h.status_id = 4 AND o.deletado_em IS NULL
+              AND (h.criado_em AT TIME ZONE '${timeZone}') >= l.inicio - INTERVAL '12 months'
+              AND (h.criado_em AT TIME ZONE '${timeZone}') < l.fim - INTERVAL '12 months') AS resolvidas_anterior,
+           TO_CHAR(l.inicio::date, 'YYYY-MM-DD') AS inicio_atual,
+           TO_CHAR(l.fim::date, 'YYYY-MM-DD') AS fim_atual,
+           TO_CHAR((l.inicio - INTERVAL '12 months')::date, 'YYYY-MM-DD') AS inicio_anterior,
+           TO_CHAR((l.fim - INTERVAL '12 months')::date, 'YYYY-MM-DD') AS fim_anterior
+         FROM limites l`,
+        { type: QueryTypes.SELECT }
+      ),
+    ]);
+
+    res.json({
+      atualizadoEm: new Date().toISOString(),
+      periodo: { inicio: comparacao[0].inicio_atual, fim: comparacao[0].fim_atual },
+      periodoAnterior: { inicio: comparacao[0].inicio_anterior, fim: comparacao[0].fim_anterior },
+      evolucao,
+      categorias,
+      bairros,
+      comparacao: comparacao[0],
+      regraPrivacidadeBairros: 'Bairros com menos de 5 ocorrências são agrupados em Outros bairros.',
+    });
+  } catch (err) {
+    responderErroInterno(res, err);
+  }
+};
+
 // ── GET /api/ocorrencias/:id/favorito-status ─────────────────
 exports.favoritoStatus = async (req, res) => {
   try {

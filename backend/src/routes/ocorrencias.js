@@ -8,6 +8,7 @@ const { criarOcorrencia: criarLimit, upload: uploadLimit } = require('../middlew
 
 // Rotas estáticas (antes de /:id)
 router.get('/stats',        ctrl.statsPublicas);
+router.get('/dashboard-publico', ctrl.dashboardPublico);
 router.get('/categorias',   adminCtrl.listarCategorias);
 router.get('/bairros',      adminCtrl.listarBairros);
 router.get('/minhas',       auth, ctrl.minhas);
