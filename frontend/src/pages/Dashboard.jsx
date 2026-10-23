@@ -34,7 +34,16 @@ function formatNumber(value) {
 }
 
 function formatDays(value) {
-  return value == null ? 'Indisponível' : `${String(value).replace('.', ',')} dias`;
+  if (value == null || Number.isNaN(Number(value))) return 'Indisponível';
+  const totalMinutes = Math.max(0, Math.round(Number(value) * 24 * 60));
+  const days = Math.floor(totalMinutes / (24 * 60));
+  const hours = Math.floor((totalMinutes % (24 * 60)) / 60);
+  const minutes = totalMinutes % 60;
+  const parts = [];
+  if (days) parts.push(`${days} ${days === 1 ? 'dia' : 'dias'}`);
+  if (hours) parts.push(`${hours} ${hours === 1 ? 'hora' : 'horas'}`);
+  if (minutes && !days) parts.push(`${minutes} ${minutes === 1 ? 'minuto' : 'minutos'}`);
+  return parts.length ? parts.join(' e ') : '0 minutos';
 }
 
 function formatPercent(value) {
@@ -54,25 +63,31 @@ function saveBlob(blob, filename) {
   URL.revokeObjectURL(url);
 }
 
-function chartSvg(title, values, valueKey = 'value') {
+function chartSvg(title, values, valueKey = 'value', series = null) {
   const width = 1000;
   const height = 420;
   const left = 240;
   const right = 950;
   const top = 60;
   const rowHeight = values.length ? Math.min(35, 305 / values.length) : 35;
-  const max = Math.max(1, ...values.map(item => Number(item[valueKey] || 0)));
+  const seriesList = series || [{ key: valueKey, color: '#2563eb', label: '' }];
+  const max = Math.max(1, ...values.flatMap(item => seriesList.map(itemSeries => Number(item[itemSeries.key] || 0))));
   const rows = values.map((item, index) => {
     const y = top + index * rowHeight;
-    const barWidth = (Number(item[valueKey] || 0) / max) * (right - left - 80);
     const label = String(item.label).replace(/[<>&'"]/g, '');
-    return `<text x="${left - 12}" y="${y + rowHeight * .68}" text-anchor="end" font-family="Arial" font-size="17" fill="#334155">${label}</text>
-      <rect x="${left}" y="${y + 3}" width="${barWidth}" height="${Math.max(8, rowHeight - 8)}" rx="5" fill="#2563eb"/>
-      <text x="${left + barWidth + 10}" y="${y + rowHeight * .68}" font-family="Arial" font-size="17" fill="#0f172a">${item[valueKey] || 0}</text>`;
+    const bars = seriesList.map((itemSeries, seriesIndex) => {
+      const value = Number(item[itemSeries.key] || 0);
+      const barWidth = (value / max) * (right - left - 80);
+      const offset = seriesIndex * Math.max(9, rowHeight / seriesList.length);
+      return `<rect x="${left}" y="${y + 3 + offset}" width="${barWidth}" height="${Math.max(6, rowHeight / seriesList.length - 3)}" rx="3" fill="${itemSeries.color}"/>
+        <text x="${left + barWidth + 8}" y="${y + rowHeight * .68 + offset}" font-family="Arial" font-size="14" fill="#0f172a">${value}</text>`;
+    }).join('');
+    return `<text x="${left - 12}" y="${y + rowHeight * .68}" text-anchor="end" font-family="Arial" font-size="17" fill="#334155">${label}</text>${bars}`;
   }).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
     <rect width="100%" height="100%" fill="white"/>
     <text x="30" y="38" font-family="Arial" font-size="26" font-weight="700" fill="#0f172a">${title}</text>
+    ${seriesList.filter(item => item.label).map((item, index) => `<rect x="${left + index * 180}" y="24" width="12" height="12" fill="${item.color}"/><text x="${left + 18 + index * 180}" y="35" font-family="Arial" font-size="14" fill="#334155">${item.label}</text>`).join('')}
     ${rows || '<text x="500" y="220" text-anchor="middle" font-size="22" fill="#64748b">Sem dados</text>'}
   </svg>`;
 }
@@ -146,25 +161,40 @@ function BarList({ items, empty = 'Sem dados para os filtros selecionados.' }) {
   );
 }
 
-function Trend({ items, resolved = false }) {
-  const max = Math.max(1, ...items.map(item => Number(item[resolved ? 'resolvidas' : 'registradas'] || 0)));
+function Trend({ items }) {
+  const max = Math.max(1, ...items.flatMap(item => [Number(item.registradas || 0), Number(item.resolvidas || 0)]));
+  const labelStep = Math.max(1, Math.ceil(items.length / 7));
   return (
-    <div className="overflow-x-auto">
-      <div className="flex h-48 min-w-[620px] items-end gap-1 border-b border-l border-slate-200 px-2 dark:border-slate-700">
+    <div>
+      <div className="mb-3 flex flex-wrap gap-4 text-xs text-slate-600 dark:text-slate-300" aria-label="Legenda do gráfico">
+        <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-blue-600" />Registradas</span>
+        <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-emerald-500" />Resolvidas</span>
+      </div>
+      <div className="grid h-48 items-end gap-1 border-b border-l border-slate-200 px-2 dark:border-slate-700" style={{ gridTemplateColumns: `repeat(${Math.max(items.length, 1)}, minmax(0, 1fr))` }}>
         {items.map(item => {
-          const value = Number(item[resolved ? 'resolvidas' : 'registradas'] || 0);
-          return <div key={item.data} className="group flex h-full flex-1 flex-col justify-end" title={`${formatDate(item.data)}: ${value}`}>
-            <div className="mx-auto w-full max-w-8 rounded-t bg-blue-600 transition-all group-hover:bg-blue-800" style={{ height: `${value ? Math.max(3, value / max * 100) : 0}%` }} />
+          const registradas = Number(item.registradas || 0);
+          const resolvidas = Number(item.resolvidas || 0);
+          return <div key={item.data} className="group flex h-full min-w-0 items-end justify-center gap-px" title={`${formatDate(item.data)}: ${registradas} registradas, ${resolvidas} resolvidas`}>
+            <div className="w-1/2 max-w-5 rounded-t bg-blue-600" style={{ height: `${registradas ? Math.max(3, registradas / max * 100) : 0}%` }} />
+            <div className="w-1/2 max-w-5 rounded-t bg-emerald-500" style={{ height: `${resolvidas ? Math.max(3, resolvidas / max * 100) : 0}%` }} />
           </div>;
         })}
       </div>
-      {items.length > 0 && <div className="mt-2 flex justify-between text-xs text-slate-500"><span>{formatDate(items[0].data)}</span><span>{formatDate(items[items.length - 1].data)}</span></div>}
+      {items.length > 0 && <div className="mt-2 grid text-xs text-slate-500" style={{ gridTemplateColumns: `repeat(${Math.max(items.length, 1)}, minmax(0, 1fr))` }}>{items.map((item, index) => <span key={item.data} className={index % labelStep === 0 || index === items.length - 1 ? 'truncate text-center' : 'invisible'}>{formatDate(item.data)}</span>)}</div>}
     </div>
   );
 }
 
 function statusItems(data) {
   return (Array.isArray(data?.porStatus) ? data.porStatus : []).map(item => ({ label: item.nome, value: item.total }));
+}
+
+function demandaChartItems(data) {
+  return data.demanda.map(item => ({
+    label: formatDate(item.data),
+    registradas: Number(item.registradas || 0),
+    resolvidas: Number(item.resolvidas || 0),
+  }));
 }
 
 function chartItems(data, key) {
@@ -188,6 +218,7 @@ function normalizarDashboardData(raw) {
     porCategoria: Array.isArray(data.porCategoria) ? data.porCategoria : [],
     porBairro: Array.isArray(data.porBairro) ? data.porBairro : [],
     demanda: Array.isArray(data.demanda) ? data.demanda : [],
+    granularidade: data.granularidade || 'dia',
     semSolucao: Array.isArray(data.semSolucao) ? data.semSolucao : [],
     atendimento: {
       media_atendimento_dias: null,
@@ -297,7 +328,7 @@ export default function Dashboard() {
           charts = [
             { title: 'Bairros', values: chartItems(data, 'porBairro') },
             { title: 'Categorias', values: chartItems(data, 'porCategoria') },
-            { title: 'Evolução diária', values: data.demanda.map(item => ({ label: formatDate(item.data), value: item.registradas })) },
+            { title: `Evolução por ${data.granularidade}`, values: demandaChartItems(data), series: [{ key: 'registradas', color: '#2563eb', label: 'Registradas' }, { key: 'resolvidas', color: '#10b981', label: 'Resolvidas' }] },
           ];
         } else if (tab === 'atendimento') {
           writeMetric('Média até atendimento', formatDays(data.atendimento.media_atendimento_dias));
@@ -308,12 +339,11 @@ export default function Dashboard() {
           charts = [{ title: 'Distribuição atual por status', values: statusItems(data) }];
         } else if (tab === 'demanda') {
           writeMetric('Registradas no período', data.indicadores.total);
-          writeMetric('Resolvidas no período', data.demanda.reduce((sum, item) => sum + item.resolvidas, 0));
+          writeMetric('Resolvidas no período', data.demanda.reduce((sum, item) => sum + Number(item.resolvidas || 0), 0));
           writeMetric('Registradas no período anterior', data.comparativo.total_anterior);
           writeMetric('Resolvidas no período anterior', data.comparativo.resolvidas_anterior);
           charts = [
-            { title: 'Evolução de registradas', values: data.demanda.map(item => ({ label: formatDate(item.data), value: item.registradas })) },
-            { title: 'Evolução de resolvidas', values: data.demanda.map(item => ({ label: formatDate(item.data), value: item.resolvidas })) },
+            { title: `Evolução por ${data.granularidade}`, values: demandaChartItems(data), series: [{ key: 'registradas', color: '#2563eb', label: 'Registradas' }, { key: 'resolvidas', color: '#10b981', label: 'Resolvidas' }] },
             { title: 'Categorias', values: chartItems(data, 'porCategoria') },
             { title: 'Bairros', values: chartItems(data, 'porBairro') },
           ];
@@ -329,7 +359,7 @@ export default function Dashboard() {
           pdf.setFont('helvetica', 'bold');
           pdf.setFontSize(14);
           pdf.text(`${titulo} · ${chart.title}`, 15, 15);
-          const image = await svgToPng(chartSvg(chart.title, chart.values));
+          const image = await svgToPng(chartSvg(chart.title, chart.values, 'value', chart.series));
           pdf.addImage(`data:image/png;base64,${image}`, 'PNG', 15, 25, 260, 110);
         }
         pdf.save(`cityon-${tab}-${data.periodo.inicio}-${data.periodo.fim}.pdf`);
@@ -374,7 +404,7 @@ export default function Dashboard() {
             ['Registradas no período anterior', data.comparativo.total_anterior, `${formatDate(data.comparativo.periodoAnterior.inicio)} a ${formatDate(data.comparativo.periodoAnterior.fim)}`],
             ['Resolvidas no período anterior', data.comparativo.resolvidas_anterior, 'Eventos Resolvido no histórico'],
           ]);
-          addRows([[], ['Data', 'Registradas', 'Resolvidas'], ...data.demanda.map(item => [item.data, item.registradas, item.resolvidas]), [], ['Categoria', 'Ocorrências'], ...data.porCategoria.map(item => [item.nome, item.total]), [], ['Bairro', 'Ocorrências'], ...data.porBairro.map(item => [item.nome, item.total])]);
+          addRows([[], ['Período', 'Registradas', 'Resolvidas'], ...data.demanda.map(item => [item.data, item.registradas, item.resolvidas]), [], ['Categoria', 'Ocorrências'], ...data.porCategoria.map(item => [item.nome, item.total]), [], ['Bairro', 'Ocorrências'], ...data.porBairro.map(item => [item.nome, item.total])]);
         } else {
           addRows([
             ['Sem bairro', data.qualidade.sem_bairro, percentage(data.qualidade.sem_bairro, data.qualidade.total)],
@@ -390,21 +420,20 @@ export default function Dashboard() {
           ? [
             { title: 'Bairros', values: chartItems(data, 'porBairro') },
             { title: 'Categorias', values: chartItems(data, 'porCategoria') },
-            { title: 'Evolução diária', values: data.demanda.map(item => ({ label: formatDate(item.data), value: item.registradas })) },
+            { title: `Evolução por ${data.granularidade}`, values: demandaChartItems(data), series: [{ key: 'registradas', color: '#2563eb', label: 'Registradas' }, { key: 'resolvidas', color: '#10b981', label: 'Resolvidas' }] },
           ]
           : tab === 'atendimento'
             ? [{ title: 'Distribuição por status', values: statusItems(data) }]
             : tab === 'demanda'
               ? [
-                { title: 'Registradas por dia', values: data.demanda.map(item => ({ label: formatDate(item.data), value: item.registradas })) },
-                { title: 'Resolvidas por dia', values: data.demanda.map(item => ({ label: formatDate(item.data), value: item.resolvidas })) },
+                { title: `Evolução por ${data.granularidade}`, values: demandaChartItems(data), series: [{ key: 'registradas', color: '#2563eb', label: 'Registradas' }, { key: 'resolvidas', color: '#10b981', label: 'Resolvidas' }] },
                 { title: 'Categorias', values: chartItems(data, 'porCategoria') },
                 { title: 'Bairros', values: chartItems(data, 'porBairro') },
               ]
               : [];
         for (let index = 0; index < excelCharts.length; index += 1) {
           const imageId = workbook.addImage({
-            base64: await svgToPng(chartSvg(excelCharts[index].title, excelCharts[index].values)),
+            base64: await svgToPng(chartSvg(excelCharts[index].title, excelCharts[index].values, 'value', excelCharts[index].series)),
             extension: 'png',
           });
           sheet.addImage(imageId, { tl: { col: 4, row: 1 + index * 22 }, ext: { width: 620, height: 260 } });
@@ -468,7 +497,7 @@ export default function Dashboard() {
               <Metric label="Resolvidas" value={formatNumber(data.indicadores.resolvidos)} icon="fa-circle-check" color="emerald" />
               <Metric label="Taxa de resolução" value={formatPercent(data.indicadores.taxaResolucao)} icon="fa-chart-pie" color="emerald" />
             </div>
-            <Panel title="Evolução compacta das ocorrências" description="Registros criados por dia no período selecionado."><Trend items={data.demanda} /></Panel>
+            <Panel title="Evolução de registros e resoluções" description={`Período agrupado por ${data.granularidade}; os intervalos sem ocorrências permanecem na série.`}><Trend items={data.demanda} /></Panel>
             <div className="grid gap-4 lg:grid-cols-2"><Panel title="Bairros com maior volume"><BarList items={chartItems(data, 'porBairro')} /></Panel><Panel title="Categorias com maior volume"><BarList items={chartItems(data, 'porCategoria')} /></Panel></div>
           </section>}
           {tab === 'atendimento' && <section className="space-y-4">
@@ -483,8 +512,8 @@ export default function Dashboard() {
             <p className="text-xs text-slate-500">Os tempos usam o histórico disponível: primeiro status diferente de Pendente e primeiro status Resolvido. Sem histórico suficiente, o valor permanece indisponível.</p>
           </section>}
           {tab === 'demanda' && <section className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><Metric label="Registradas no período" value={formatNumber(data.indicadores.total)} icon="fa-inbox" /><Metric label="Resolvidas no período" value={formatNumber(data.demanda.reduce((sum, item) => sum + item.resolvidas, 0))} icon="fa-circle-check" color="emerald" /><Metric label="Registradas no período anterior" value={formatNumber(data.comparativo.total_anterior)} icon="fa-clock-rotate-left" color="slate" /><Metric label="Resolvidas no período anterior" value={formatNumber(data.comparativo.resolvidas_anterior)} icon="fa-clock-rotate-left" color="slate" /></div>
-            <Panel title="Evolução de registros e resoluções" description="Registros são agrupados por criado_em; resoluções são eventos Resolvido no histórico."><div className="grid gap-6 md:grid-cols-2"><div><h3 className="mb-2 text-sm font-semibold">Registradas</h3><Trend items={data.demanda} /></div><div><h3 className="mb-2 text-sm font-semibold">Resolvidas</h3><Trend items={data.demanda} resolved /></div></div></Panel>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><Metric label="Registradas no período" value={formatNumber(data.indicadores.total)} icon="fa-inbox" /><Metric label="Resolvidas no período" value={formatNumber(data.demanda.reduce((sum, item) => sum + Number(item.resolvidas || 0), 0))} icon="fa-circle-check" color="emerald" /><Metric label="Registradas no período anterior" value={formatNumber(data.comparativo.total_anterior)} icon="fa-clock-rotate-left" color="slate" /><Metric label="Resolvidas no período anterior" value={formatNumber(data.comparativo.resolvidas_anterior)} icon="fa-clock-rotate-left" color="slate" /></div>
+            <Panel title="Evolução de registros e resoluções" description={`Registros usam criado_em; resoluções são eventos Resolvido no histórico. Agrupamento: ${data.granularidade}.`}><Trend items={data.demanda} /></Panel>
             <div className="grid gap-4 lg:grid-cols-2"><Panel title="Por categoria"><BarList items={chartItems(data, 'porCategoria')} /></Panel><Panel title="Por bairro"><BarList items={chartItems(data, 'porBairro')} /></Panel></div>
             <p className="text-xs text-slate-500">Período anterior equivalente: {formatDate(data.comparativo.periodoAnterior.inicio)} – {formatDate(data.comparativo.periodoAnterior.fim)}.</p>
           </section>}

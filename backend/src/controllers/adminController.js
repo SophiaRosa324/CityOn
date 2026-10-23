@@ -23,6 +23,12 @@ function dateInDashboardTimeZone(date) {
 
 const NAO_DELETADO = { deletado_em: null };
 
+function granularidadeDashboard(dias) {
+  if (dias <= 31) return 'dia';
+  if (dias <= 180) return 'semana';
+  return 'mes';
+}
+
 const includeBase = [
   { model: Status,    as: 'status' },
   { model: Categoria, as: 'categoria' },
@@ -184,6 +190,7 @@ exports.dashboard = async (req, res) => {
     const inicioData = new Date(`${inicio}T00:00:00.000Z`);
     const fimData = new Date(`${fim}T00:00:00.000Z`);
     const diasPeriodo = Math.round((fimData - inicioData) / 86400000) + 1;
+    const granularidade = granularidadeDashboard(diasPeriodo);
     const anteriorFim = new Date(inicioData.getTime() - 86400000).toISOString().slice(0, 10);
     const anteriorInicio = new Date(
       inicioData.getTime() - diasPeriodo * 86400000
@@ -223,14 +230,42 @@ exports.dashboard = async (req, res) => {
          FROM "Ocorrencias" o LEFT JOIN "Bairros" b ON b.id = o.bairro_id
          WHERE ${where}
          GROUP BY LOWER(NULLIF(BTRIM(b.nome), ''))
-         ORDER BY total DESC, LOWER(COALESCE(NULLIF(MIN(BTRIM(b.nome)), ''), 'Não informado')) LIMIT 8`,
+         ORDER BY total DESC, LOWER(COALESCE(NULLIF(MIN(BTRIM(b.nome)), ''), 'Não informado'))`,
         { type: QueryTypes.SELECT, replacements: filtros }
       ),
       sequelize.query(
-        `SELECT TO_CHAR(d.dia::date, 'YYYY-MM-DD') AS data, COUNT(o.id)::int AS total
-         FROM generate_series(CAST(:inicio AS date), CAST(:fim AS date), INTERVAL '1 day') AS d(dia)
-         LEFT JOIN "Ocorrencias" o ON ${dataLocalCriacao} = d.dia::date AND ${where}
-         GROUP BY d.dia ORDER BY d.dia`,
+        granularidade === 'dia'
+          ? `SELECT TO_CHAR(d.dia::date, 'YYYY-MM-DD') AS data, COUNT(o.id)::int AS total
+             FROM generate_series(CAST(:inicio AS date), CAST(:fim AS date), INTERVAL '1 day') AS d(dia)
+             LEFT JOIN "Ocorrencias" o ON ${dataLocalCriacao} = d.dia::date AND ${where}
+             GROUP BY d.dia ORDER BY d.dia`
+          : granularidade === 'semana'
+            ? `WITH periodos AS (
+                 SELECT d.dia::date AS inicio
+                 FROM generate_series(CAST(:inicio AS date), CAST(:fim AS date), INTERVAL '7 days') AS d(dia)
+               )
+               SELECT TO_CHAR(periodos.inicio, 'YYYY-MM-DD') AS data, COUNT(o.id)::int AS total
+               FROM periodos
+               LEFT JOIN "Ocorrencias" o
+                 ON ${dataLocalCriacao} >= periodos.inicio
+                AND ${dataLocalCriacao} < LEAST(periodos.inicio + 7, CAST(:fim AS date) + 1)
+                AND ${where}
+               GROUP BY periodos.inicio ORDER BY periodos.inicio`
+            : `WITH periodos AS (
+                 SELECT date_trunc('month', d.mes)::date AS inicio
+                 FROM generate_series(
+                   date_trunc('month', CAST(:inicio AS date)),
+                   date_trunc('month', CAST(:fim AS date)),
+                   INTERVAL '1 month'
+                 ) AS d(mes)
+               )
+               SELECT TO_CHAR(periodos.inicio, 'YYYY-MM-DD') AS data, COUNT(o.id)::int AS total
+               FROM periodos
+               LEFT JOIN "Ocorrencias" o
+                 ON ${dataLocalCriacao} >= GREATEST(periodos.inicio, CAST(:inicio AS date))
+                AND ${dataLocalCriacao} < LEAST(periodos.inicio + INTERVAL '1 month', CAST(:fim AS date) + 1)
+                AND ${where}
+               GROUP BY periodos.inicio ORDER BY periodos.inicio`,
         { type: QueryTypes.SELECT, replacements: filtros }
       ),
       Categoria.findAll({ attributes: ['id', 'nome'], order: [['nome', 'ASC']] }),
@@ -239,6 +274,11 @@ exports.dashboard = async (req, res) => {
                 b.id::int AS id, BTRIM(b.nome) AS nome
          FROM "Bairros" b
          WHERE b.nome IS NOT NULL AND BTRIM(b.nome) <> ''
+           AND EXISTS (
+             SELECT 1 FROM "Ocorrencias" o
+             WHERE o.bairro_id = b.id
+               AND o.deletado_em IS NULL
+           )
          ORDER BY LOWER(BTRIM(b.nome)), b.id`,
         { type: QueryTypes.SELECT }
       ),
@@ -289,14 +329,31 @@ exports.dashboard = async (req, res) => {
         { type: QueryTypes.SELECT, replacements: filtros }
       ),
       sequelize.query(
-        `WITH dias AS (
-           SELECT generate_series(CAST(:inicio AS date), CAST(:fim AS date), INTERVAL '1 day')::date AS dia
+        `WITH periodos AS (
+           SELECT ${granularidade === 'dia'
+             ? "d.inicio::date"
+             : granularidade === 'semana'
+               ? "d.inicio::date"
+               : "date_trunc('month', d.inicio)::date"} AS inicio
+           FROM generate_series(
+             ${granularidade === 'mes' ? "date_trunc('month', CAST(:inicio AS date))" : "CAST(:inicio AS date)"},
+             CAST(:fim AS date),
+             INTERVAL '${granularidade === 'dia' ? '1 day' : granularidade === 'semana' ? '7 days' : '1 month'}'
+           ) AS d(inicio)
          ), registradas AS (
-           SELECT ${dataLocalCriacao} AS dia, COUNT(*)::int AS total
+           SELECT ${granularidade === 'dia'
+             ? `${dataLocalCriacao}`
+             : granularidade === 'semana'
+               ? `CAST(:inicio AS date) + (((${dataLocalCriacao} - CAST(:inicio AS date)) / 7)::int * 7)`
+               : `date_trunc('month', ${dataLocalCriacao})::date`} AS inicio, COUNT(*)::int AS total
            FROM "Ocorrencias" o WHERE ${where}
            GROUP BY 1
          ), resolvidas AS (
-           SELECT (h.criado_em AT TIME ZONE '${DASHBOARD_TIME_ZONE}')::date AS dia,
+           SELECT ${granularidade === 'dia'
+             ? `(h.criado_em AT TIME ZONE '${DASHBOARD_TIME_ZONE}')::date`
+             : granularidade === 'semana'
+               ? `CAST(:inicio AS date) + ((((h.criado_em AT TIME ZONE '${DASHBOARD_TIME_ZONE}')::date - CAST(:inicio AS date)) / 7)::int * 7)`
+               : `date_trunc('month', (h.criado_em AT TIME ZONE '${DASHBOARD_TIME_ZONE}')::date)::date`} AS inicio,
                   COUNT(DISTINCT h.ocorrencia_id)::int AS total
            FROM "HistoricoStatus" h
            JOIN "Ocorrencias" o ON o.id = h.ocorrencia_id
@@ -305,12 +362,13 @@ exports.dashboard = async (req, res) => {
                BETWEEN CAST(:inicio AS date) AND CAST(:fim AS date)
            GROUP BY 1
          )
-         SELECT TO_CHAR(dias.dia, 'YYYY-MM-DD') AS data,
+         SELECT TO_CHAR(periodos.inicio, 'YYYY-MM-DD') AS data,
                 COALESCE(registradas.total, 0)::int AS registradas,
                 COALESCE(resolvidas.total, 0)::int AS resolvidas
-         FROM dias LEFT JOIN registradas ON registradas.dia = dias.dia
-                   LEFT JOIN resolvidas ON resolvidas.dia = dias.dia
-         ORDER BY dias.dia`,
+         FROM periodos
+         LEFT JOIN registradas ON registradas.inicio = periodos.inicio
+         LEFT JOIN resolvidas ON resolvidas.inicio = periodos.inicio
+         ORDER BY periodos.inicio`,
         { type: QueryTypes.SELECT, replacements: filtros }
       ),
       sequelize.query(
@@ -338,6 +396,7 @@ exports.dashboard = async (req, res) => {
       atualizadoEm: new Date().toISOString(),
       periodo: { inicio, fim },
       filtros: { bairroId, bairro: nomeBairro, categoriaId, categoria: nomeCategoria },
+      granularidade,
       indicadores: {
         ...indicadores,
         taxaResolucao: total ? Math.round((indicadores.resolvidos / total) * 1000) / 10 : 0,
