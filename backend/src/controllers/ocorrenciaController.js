@@ -10,6 +10,33 @@ const { ficaEmSorocaba } = require('../utils/geografia');
 // Filtro padrão: exclui soft-deleted
 const NAO_DELETADO = { deletado_em: null };
 
+const normalizarNomeBairro = (valor) => String(valor || '')
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .replace(/\s+/g, ' ')
+  .trim()
+  .toLocaleLowerCase('pt-BR');
+
+async function resolverBairroId(bairroId, bairroNome) {
+  if (bairroId !== undefined && bairroId !== '') {
+    const id = Number(bairroId);
+    if (!Number.isInteger(id) || id < 1 || !(await Bairro.findByPk(id))) return false;
+    return id;
+  }
+
+  const nome = String(bairroNome || '').replace(/\s+/g, ' ').trim();
+  if (!nome) return null;
+  if (nome.length > 100) return false;
+
+  const normalizado = normalizarNomeBairro(nome);
+  const existentes = await Bairro.findAll({ attributes: ['id', 'nome'] });
+  const existente = existentes.find(item => normalizarNomeBairro(item.nome) === normalizado);
+  if (existente) return existente.id;
+
+  const novo = await Bairro.create({ nome, cidade: 'Sorocaba', estado: 'SP' });
+  return novo.id;
+}
+
 const includeBase = [
   { model: Status,    as: 'status' },
   { model: Categoria, as: 'categoria' },
@@ -111,7 +138,7 @@ exports.detalhe = async (req, res) => {
 // ── POST /api/ocorrencias ────────────────────────────────────
 exports.criar = async (req, res) => {
   try {
-    const { titulo, descricao, endereco, latitude, longitude, categoria_id, bairro_id } = req.body;
+    const { titulo, descricao, endereco, latitude, longitude, categoria_id, bairro_id, bairro_nome } = req.body;
 
     if (!titulo?.trim() || !categoria_id)
       return res.status(400).json({ erro: 'Título e categoria são obrigatórios.' });
@@ -127,13 +154,8 @@ exports.criar = async (req, res) => {
     // Valida que a categoria existe
     const catExiste = await Categoria.findByPk(categoria_id);
     if (!catExiste) return res.status(400).json({ erro: 'Categoria inválida.' });
-    let bairroId = null;
-    if (bairro_id !== undefined && bairro_id !== '') {
-      bairroId = Number(bairro_id);
-      if (!Number.isInteger(bairroId) || bairroId < 1 || !(await Bairro.findByPk(bairroId))) {
-        return res.status(400).json({ erro: 'Bairro inválido.' });
-      }
-    }
+    const bairroId = await resolverBairroId(bairro_id, bairro_nome);
+    if (bairroId === false) return res.status(400).json({ erro: 'Bairro inválido.' });
 
     const ocorrencia = await Ocorrencia.create({
       titulo: titulo.trim(),

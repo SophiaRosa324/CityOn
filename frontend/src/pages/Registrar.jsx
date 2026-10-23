@@ -162,6 +162,7 @@ export default function Registrar() {
     try {
       const fd = new FormData();
       Object.entries(form).forEach(([k, v]) => { if (v) fd.append(k, v); });
+      if (bairroIdentificado.trim()) fd.append('bairro_nome', bairroIdentificado.trim());
       files.forEach(f => fd.append('imagens', f));
       await api.post('/ocorrencias', fd, {
         headers: { 'Content-Type': 'multipart/form-data' },
