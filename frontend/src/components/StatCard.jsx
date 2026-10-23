@@ -1,4 +1,4 @@
-export default function StatCard({ label, value, color = 'blue', icon }) {
+export default function StatCard({ label, value, color = 'blue', icon, detail }) {
   const colors = {
     blue:   'bg-blue-50   text-blue-700',
     yellow: 'bg-amber-50 text-amber-700',
@@ -13,10 +13,13 @@ export default function StatCard({ label, value, color = 'blue', icon }) {
           {icon}
         </span>
       )}
-      <dl className="flex flex-col-reverse">
-        <dt className="text-sm text-slate-600">{label}</dt>
-        <dd className="text-2xl font-bold text-slate-900 tracking-tight">{value ?? 'Não disponível'}</dd>
-      </dl>
+      <div className="min-w-0">
+        <dl className="flex flex-col-reverse">
+          <dt className="text-sm text-slate-600 dark:text-slate-300">{label}</dt>
+          <dd className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">{value ?? 'Não disponível'}</dd>
+        </dl>
+        {detail && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{detail}</p>}
+      </div>
     </article>
   );
 }

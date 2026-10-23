@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import ExcelJS from 'exceljs';
 import { jsPDF } from 'jspdf';
+import StatCard from '../components/StatCard';
 import api from '../services/api';
 
 const numberFormat = new Intl.NumberFormat('pt-BR');
@@ -153,22 +154,14 @@ function svgToPng(svg) {
 }
 
 function Metric({ label, value, detail, icon, color = 'blue' }) {
-  const colors = {
-    blue: 'bg-blue-50 text-blue-700',
-    amber: 'bg-amber-50 text-amber-700',
-    red: 'bg-red-50 text-red-700',
-    indigo: 'bg-indigo-50 text-indigo-700',
-    emerald: 'bg-emerald-50 text-emerald-700',
-    slate: 'bg-slate-100 text-slate-700',
-  };
-  return (
-    <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-      <span className={`mb-3 flex h-10 w-10 items-center justify-center rounded-xl ${colors[color]}`}><i aria-hidden="true" className={`fa-solid ${icon}`} /></span>
-      <p className="text-2xl font-bold text-slate-900 dark:text-white">{value}</p>
-      <p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">{label}</p>
-      {detail && <p className="mt-2 text-[11px] text-slate-500">{detail}</p>}
-    </article>
-  );
+  const colorMap = { amber: 'yellow', emerald: 'green', slate: 'gray', indigo: 'blue' };
+  return <StatCard
+    label={label}
+    value={value}
+    detail={detail}
+    color={colorMap[color] || color}
+    icon={<i aria-hidden="true" className={`fa-solid ${icon}`} />}
+  />;
 }
 
 function Panel({ title, description, children }) {
@@ -223,7 +216,7 @@ function Trend({ items }) {
         <span className="flex items-center gap-2"><i className="inline-block h-3 w-3 rounded-full bg-blue-600" />Registradas</span>
         <span className="flex items-center gap-2"><i className="inline-block h-3 w-3 rounded-full bg-emerald-500" />Resolvidas</span>
       </div>
-      {items.length ? <svg viewBox={`0 0 1000 ${height}`} className="h-[250px] w-full" role="img" aria-label="Gráfico de colunas agrupadas: ocorrências registradas e resolvidas">
+      {items.length ? <svg viewBox={`0 0 1000 ${height}`} className="h-62.5 w-full" role="img" aria-label="Gráfico de colunas agrupadas: ocorrências registradas e resolvidas">
         <text transform="translate(14 130) rotate(-90)" textAnchor="middle" className="fill-slate-500 dark:fill-slate-400" fontSize="12">Quantidade</text>
         {Array.from({ length: ticks + 1 }, (_, index) => {
           const y = bottom - ((bottom - top) * index) / ticks;
@@ -556,7 +549,7 @@ export default function Dashboard() {
         <>
           <div className="mb-4 flex flex-wrap justify-between gap-2 text-xs text-slate-500"><span>Período considerado: {formatDate(data.periodo.inicio)} – {formatDate(data.periodo.fim)}</span><span>Fuso dos filtros: {data.fusoHorario}</span></div>
           {tab === 'visao-geral' && <section className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6">
               <Metric label="Total" value={formatNumber(data.indicadores.total)} icon="fa-clipboard-list" />
               <Metric label="Pendentes" value={formatNumber(data.indicadores.pendentes)} icon="fa-hourglass-half" color="amber" />
               <Metric label="Em análise" value={formatNumber(data.indicadores.em_analise)} icon="fa-magnifying-glass" color="indigo" />
@@ -568,7 +561,7 @@ export default function Dashboard() {
             <div className="grid gap-4 lg:grid-cols-2"><Panel title="Ocorrências por bairro" description="Total por localidade"><BarList items={chartItems(data, 'porBairro')} /></Panel><Panel title="Ocorrências por categoria" description="Distribuição das ocorrências"><BarList items={chartItems(data, 'porCategoria')} /></Panel></div>
           </section>}
           {tab === 'atendimento' && <section className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
               <Metric label="Média até atendimento" value={formatDays(data.atendimento.media_atendimento_dias)} icon="fa-stopwatch" />
               <Metric label="Mediana até atendimento" value={formatDays(data.atendimento.mediana_atendimento_dias)} icon="fa-chart-simple" />
               <Metric label="Média até resolução" value={formatDays(data.atendimento.media_resolucao_dias)} icon="fa-clock" color="emerald" />
@@ -579,13 +572,13 @@ export default function Dashboard() {
             <p className="text-xs text-slate-500">Os tempos usam o histórico disponível: primeiro status diferente de Pendente e primeiro status Resolvido. Sem histórico suficiente, o valor permanece indisponível.</p>
           </section>}
           {tab === 'demanda' && <section className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><Metric label="Registradas no período" value={formatNumber(data.indicadores.total)} icon="fa-inbox" /><Metric label="Resolvidas no período" value={formatNumber(data.demanda.reduce((sum, item) => sum + Number(item.resolvidas || 0), 0))} icon="fa-circle-check" color="emerald" /><Metric label="Registradas no período anterior" value={formatNumber(data.comparativo.total_anterior)} icon="fa-clock-rotate-left" color="slate" /><Metric label="Resolvidas no período anterior" value={formatNumber(data.comparativo.resolvidas_anterior)} icon="fa-clock-rotate-left" color="slate" /></div>
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-4"><Metric label="Registradas no período" value={formatNumber(data.indicadores.total)} icon="fa-inbox" /><Metric label="Resolvidas no período" value={formatNumber(data.demanda.reduce((sum, item) => sum + Number(item.resolvidas || 0), 0))} icon="fa-circle-check" color="emerald" /><Metric label="Registradas no período anterior" value={formatNumber(data.comparativo.total_anterior)} icon="fa-clock-rotate-left" color="slate" /><Metric label="Resolvidas no período anterior" value={formatNumber(data.comparativo.resolvidas_anterior)} icon="fa-clock-rotate-left" color="slate" /></div>
             <Panel title="Registros e resoluções ao longo do tempo" description={`Registros usam criado_em; resoluções são eventos Resolvido no histórico. Agrupamento por ${data.granularidade}.`}><Trend items={data.demanda} /></Panel>
             <div className="grid gap-4 lg:grid-cols-2"><Panel title="Ocorrências por categoria" description="Distribuição das ocorrências"><BarList items={chartItems(data, 'porCategoria')} /></Panel><Panel title="Ocorrências por bairro" description="Total por localidade"><BarList items={chartItems(data, 'porBairro')} /></Panel></div>
             <p className="text-xs text-slate-500">Período anterior equivalente: {formatDate(data.comparativo.periodoAnterior.inicio)} – {formatDate(data.comparativo.periodoAnterior.fim)}.</p>
           </section>}
           {tab === 'qualidade' && <section className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><Metric label="Sem bairro" value={`${formatNumber(data.qualidade.sem_bairro)} (${percentage(data.qualidade.sem_bairro, data.qualidade.total)})`} icon="fa-location-dot" color="amber" /><Metric label="Sem categoria" value={`${formatNumber(data.qualidade.sem_categoria)} (${percentage(data.qualidade.sem_categoria, data.qualidade.total)})`} icon="fa-tags" color="amber" /><Metric label="Sem atualização registrada" value={`${formatNumber(data.qualidade.sem_atualizacao_registrada)} (${percentage(data.qualidade.sem_atualizacao_registrada, data.qualidade.total)})`} icon="fa-rotate" color="slate" /><Metric label="Abertas sem atualização há mais de 30 dias" value={`${formatNumber(data.qualidade.sem_atualizacao_30_dias)} (${percentage(data.qualidade.sem_atualizacao_30_dias, data.qualidade.abertas_total)})`} detail={`Base: ${formatNumber(data.qualidade.abertas_total)} ocorrências não resolvidas`} icon="fa-clock-rotate-left" color="amber" /></div>
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-4"><Metric label="Sem bairro" value={`${formatNumber(data.qualidade.sem_bairro)} (${percentage(data.qualidade.sem_bairro, data.qualidade.total)})`} icon="fa-location-dot" color="amber" /><Metric label="Sem categoria" value={`${formatNumber(data.qualidade.sem_categoria)} (${percentage(data.qualidade.sem_categoria, data.qualidade.total)})`} icon="fa-tags" color="amber" /><Metric label="Sem atualização registrada" value={`${formatNumber(data.qualidade.sem_atualizacao_registrada)} (${percentage(data.qualidade.sem_atualizacao_registrada, data.qualidade.total)})`} icon="fa-rotate" color="slate" /><Metric label="Abertas sem atualização há mais de 30 dias" value={`${formatNumber(data.qualidade.sem_atualizacao_30_dias)} (${percentage(data.qualidade.sem_atualizacao_30_dias, data.qualidade.abertas_total)})`} detail={`Base: ${formatNumber(data.qualidade.abertas_total)} ocorrências não resolvidas`} icon="fa-clock-rotate-left" color="amber" /></div>
             <Panel title="Critério dos indicadores" description="Atualização considerada recente: realizada nos últimos 30 dias."><p className="text-sm text-slate-600 dark:text-slate-300">O indicador de atualização conta ocorrências não resolvidas cuja última atualização ocorreu há mais de 30 dias. Se não houver data de atualização, usa a data de registro. O período de criação não limita esse indicador; os filtros de bairro e categoria são respeitados. Os outros indicadores consideram ocorrências não excluídas no período selecionado. A categoria é obrigatória no cadastro atual; registros sem categoria são contabilizados caso existam dados legados.</p></Panel>
           </section>}
           {total === 0 && tab !== 'qualidade' && <p role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">Não há ocorrências no período e com os filtros selecionados.</p>}
