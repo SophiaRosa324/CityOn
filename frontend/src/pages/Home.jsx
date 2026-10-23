@@ -81,7 +81,7 @@ export default function Home() {
             </Link>
           </div>
           <div className="mt-8 flex justify-center gap-2" role="group" aria-label="Navegação da apresentação">{SLIDES.map((item, index) => <button type="button" key={item.icon} onClick={() => setSlide(index)} aria-label={`Mostrar slide ${index + 1}`} aria-pressed={slide === index} className={`h-3 min-w-3 rounded-full transition-all ${slide === index ? 'w-7 bg-white' : 'w-3 bg-white/70 hover:bg-white'}`} />)}</div>
-          <button type="button" onClick={() => setPausado(value => !value)} aria-pressed={pausado} className="mt-3 text-sm text-white underline underline-offset-2">{pausado ? 'Retomar apresentação automática' : 'Pausar apresentação automática'}</button>
+          <button type="button" onClick={() => setPausado(value => !value)} aria-pressed={pausado} className="mt-3 text-sm text-white underline underline-offset-2 pointer-coarse:">{pausado ? 'Retomar apresentação automática' : 'Pausar apresentação automática'}</button>
           <button type="button" onClick={() => setSlide(s => (s + SLIDES.length - 1) % SLIDES.length)} aria-label="Slide anterior" className="absolute left-0 top-1/2 hidden -translate-y-1/2 rounded-full bg-white/10 p-3 text-lg hover:bg-white/20 sm:block"><i aria-hidden="true" className="fa-solid fa-chevron-left" /></button><button type="button" onClick={() => setSlide(s => (s + 1) % SLIDES.length)} aria-label="Próximo slide" className="absolute right-0 top-1/2 hidden -translate-y-1/2 rounded-full bg-white/10 p-3 text-lg hover:bg-white/20 sm:block"><i aria-hidden="true" className="fa-solid fa-chevron-right" /></button>
         </div>
       </section>

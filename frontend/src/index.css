@@ -131,7 +131,7 @@ html.dark .text-brand {
   outline: 3px solid #f59e0b !important;
   outline-offset: 3px;
 }
-button, a, input, select, textarea { touch-action: manipulation; }
+button, a, input, select, textarea { touch-action: manipulation; cursor: pointer; }
 
 .accessibility-control {
   position: fixed;
