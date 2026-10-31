@@ -15,7 +15,6 @@ import RedefinirSenha    from './pages/RedefinirSenha';
 import Perfil            from './pages/Perfil';
 import NotFound          from './pages/NotFound';
 
-// Páginas com mapas, gráficos ou exportações são baixadas apenas quando acessadas.
 const Registrar = lazy(() => import('./pages/Registrar'));
 const Mapa = lazy(() => import('./pages/Mapa'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
@@ -36,7 +35,6 @@ export default function App() {
           <main id="main-content" className="flex-1" tabIndex="-1">
             <Suspense fallback={<div role="status" aria-live="polite" className="mx-auto max-w-7xl px-4 py-12 text-center text-slate-600">Carregando página…</div>}>
               <Routes>
-                {/* Publicas */}
                 <Route path="/"                  element={<Home />} />
                 <Route path="/login"             element={<Login />} />
                 <Route path="/cadastro"          element={<Cadastro />} />
@@ -50,7 +48,6 @@ export default function App() {
                 <Route path="/transparencia"     element={<PublicDashboard />} />
                 <Route path="/ocorrencia/:id"    element={<OcorrenciaDetalhe />} />
 
-                {/* Requer login */}
                 <Route path="/registrar" element={
                   <ProtectedRoute><Registrar /></ProtectedRoute>
                 } />
@@ -58,12 +55,10 @@ export default function App() {
                   <ProtectedRoute><Perfil /></ProtectedRoute>
                 } />
 
-                {/* Requer admin */}
                 <Route path="/admin" element={
                   <ProtectedRoute adminOnly><Admin /></ProtectedRoute>
                 } />
 
-                {/* 404 */}
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </Suspense>

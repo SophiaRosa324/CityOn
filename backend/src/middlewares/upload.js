@@ -4,11 +4,10 @@ const sharp   = require('sharp');
 const logger  = require('../utils/logger');
 const { uploadImagem } = require('../config/supabaseStorage');
 
-// Magic numbers (assinaturas binárias) dos formatos aceitos
 const MAGIC = {
   jpeg: [Buffer.from([0xFF, 0xD8, 0xFF])],
   png:  [Buffer.from([0x89, 0x50, 0x4E, 0x47])],
-  webp: [Buffer.from([0x52, 0x49, 0x46, 0x46])],  // RIFF....WEBP
+  webp: Buffer.from([0x52, 0x49, 0x46, 0x46]),
 };
 
 /**
@@ -19,7 +18,7 @@ function verificarMagicNumbers(buf) {
   if (MAGIC.jpeg.some(m => buf.slice(0, m.length).equals(m))) return true;
   if (MAGIC.png.some(m  => buf.slice(0, m.length).equals(m))) return true;
   // WebP: bytes 0-3 = RIFF, bytes 8-11 = WEBP
-  if (buf.slice(0, 4).equals(MAGIC.webp[0]) &&
+  if (buf.slice(0, 4).equals(MAGIC.webp) &&
       buf.slice(8, 12).toString() === 'WEBP') return true;
 
   return false;

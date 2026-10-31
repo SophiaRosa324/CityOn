@@ -8,14 +8,12 @@ const api = axios.create({
   baseURL: activeApiUrl,
 });
 
-// Attach token
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('ca_token');
   if (token) config.headers.Authorization = 'Bearer ' + token;
   return config;
 });
 
-// Handle 401
 api.interceptors.response.use(
   (r) => r,
   (error) => {

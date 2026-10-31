@@ -1,6 +1,4 @@
-const path    = require('path');
-const fs      = require('fs');
-const { Op, fn, col, literal, QueryTypes } = require('sequelize');
+const { Op, literal, QueryTypes } = require('sequelize');
 const { sequelize, Ocorrencia, Imagem, Status, Categoria, Bairro,
         Usuario, HistoricoStatus, Voto, Favorito } = require('../models');
 const logger = require('../utils/logger');

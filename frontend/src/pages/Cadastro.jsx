@@ -6,7 +6,6 @@ import GoogleAuthButton from '../components/GoogleAuthButton';
 import { firebaseAuth, firebaseConfigurado, urlContinuacaoVerificacao } from '../services/firebase';
 import { createUserWithEmailAndPassword, sendEmailVerification, updateProfile } from 'firebase/auth';
 
-// Verifica forca da senha
 function avaliarSenha(senha) {
   if (!senha) return { nivel: 0, texto: '', cor: '' };
   let pontos = 0;
@@ -120,7 +119,6 @@ export default function Cadastro() {
     nav(['admin', 'super_admin'].includes(data.usuario.papel) ? '/admin' : '/');
   };
 
-  // Tela de sucesso apos cadastro
   if (sucesso) {
     return (
       <div className="min-h-[80vh] flex items-center justify-center px-4">

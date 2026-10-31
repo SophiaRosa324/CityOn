@@ -90,16 +90,17 @@ exports.registro = async (req, res) => {
     const { idToken, nome } = req.body;
     if (!idToken) return res.status(400).json({ erro: 'Token Firebase nao fornecido.' });
 
+    const ip = getIP(req);
     const dados = await validarTokenEmail(idToken);
     if (nome !== undefined && (typeof nome !== 'string' || nome.trim().length < 2)) {
       return res.status(400).json({ erro: 'Nome deve ter pelo menos 2 caracteres.' });
     }
 
-    const usuario = await obterUsuarioEmail(dados, nome, getIP(req));
+    const usuario = await obterUsuarioEmail(dados, nome, ip);
     await AuditoriaLogin.create({
       usuario_id: usuario.id,
       email: usuario.email,
-      ip: getIP(req),
+      ip,
       user_agent: req.headers['user-agent'] || '',
       sucesso: true,
     }).catch(() => logger.warn('Falha ao registrar auditoria de autenticação.'));
