@@ -6,10 +6,9 @@ const BUCKET = process.env.SUPABASE_STORAGE_BUCKET || 'ocorrencias';
 let client = null;
 
 /**
- * Cliente do Supabase Storage. Usa a Service Role Key (não a anon key)
- * porque o upload é feito pelo servidor, já autenticado pelo próprio
- * middleware `auth` do Express — não precisamos das políticas de RLS do
- * Supabase Auth para isso, só de permissão de escrita no bucket.
+ * Cliente exclusivo do servidor. A Service Role Key ignora as políticas RLS;
+ * nunca pode ser enviada ao frontend ou incluída em logs/respostas.
+ * A autorização de upload é feita antes, pelas rotas e middlewares do Express.
  */
 function supabaseStorage() {
   if (client) return client;
@@ -20,7 +19,13 @@ function supabaseStorage() {
     return null;
   }
 
-  client = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+  client = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
   return client;
 }
 

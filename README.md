@@ -239,6 +239,22 @@ Pelo terminal, você pode executar:
 createdb --encoding=UTF8 cidadeativa
 ```
 
+### <samp> Supabase Storage seguro </samp>
+
+O CityOn usa o Supabase apenas para armazenar imagens. Configure o bucket `ocorrencias` executando [`database/supabase-storage.sql`](database/supabase-storage.sql) no SQL Editor do projeto Supabase. O bucket fica público para que as imagens registradas apareçam no site; uploads devem passar somente pela API do CityOn.
+
+No painel Supabase, confirme também que não há políticas de `INSERT`, `UPDATE` ou `DELETE` em `storage.objects` concedidas aos papéis `anon` ou `authenticated` para esse bucket. Não habilite acesso direto do navegador ao Storage. O bucket permite leitura por URL, mas os visitantes não devem poder listar ou enviar arquivos.
+
+Configure no ambiente do backend, e somente nele:
+
+```dotenv
+SUPABASE_URL=https://SEU-PROJETO.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=CHAVE_SECRETA_DO_SERVIDOR
+SUPABASE_STORAGE_BUCKET=ocorrencias
+```
+
+Use a chave secreta/`service_role` do projeto; nunca a coloque em variáveis `VITE_*`, no frontend, no repositório ou em logs. Se ela já foi publicada ou compartilhada, gere uma nova no painel do Supabase e atualize o segredo do backend. Mantenha a confirmação de e-mail habilitada e restrinja as URLs de redirecionamento de autenticação aos domínios usados pelo projeto.
+
 Ou, pelo `psql`:
 
 ```sql
